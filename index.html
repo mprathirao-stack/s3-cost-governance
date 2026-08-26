@@ -1,0 +1,1483 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>S3 Cost Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+/* Minimal overrides — everything else stays in Tailwind utility classes. */
+
+tbody tr:hover {
+  background-color: rgba(11, 11, 11, 0.02);
+}
+
+input[type='number']::-webkit-inner-spin-button {
+  opacity: 1;
+}
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900">
+    <div id="appHeader"></div>
+
+    <main id="app" class="mx-auto max-w-6xl px-4 py-6 space-y-6"></main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+// S3 Cost Manager prototype — shared mock data, formatting helpers, and
+// per-page render functions. Swap S3.data for a real API response later;
+// every render function below reads only from S3.data.
+
+const S3 = {};
+
+// ---------------------------------------------------------------------------
+// Palette (validated categorical + status roles — see dataviz skill)
+// ---------------------------------------------------------------------------
+S3.palette = {
+  categorical: {
+    blue: '#2a78d6',
+    aqua: '#1baf7a',
+    yellow: '#eda100',
+    green: '#008300',
+    violet: '#4a3aa7',
+    red: '#e34948',
+    magenta: '#e87ba4',
+    orange: '#eb6834',
+  },
+  status: {
+    good: '#0ca30c',
+    warning: '#fab219',
+    serious: '#ec835a',
+    critical: '#d03b3b',
+  },
+  chrome: {
+    gridline: '#e1e0d9',
+    baseline: '#c3c2b7',
+    muted: '#898781',
+    textSecondary: '#52514e',
+    textPrimary: '#0b0b0b',
+    surface: '#fcfcfb',
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Mock data model
+// ---------------------------------------------------------------------------
+S3.data = {
+  currentManagerId: 'm1',
+
+  managers: [
+    { id: 'm1', name: 'Jane Doe', team: 'Data Platform', spend: 123456, budget: 100000, savingsPotential: 8000 },
+    { id: 'm2', name: 'Alex Li', team: 'Analytics', spend: 98765, budget: 100000, savingsPotential: 3000 },
+    { id: 'm3', name: 'Morgan Reyes', team: 'Search Infra', spend: 145230, budget: 120000, savingsPotential: 15000 },
+    { id: 'm4', name: 'Priya Nair', team: 'ML Platform', spend: 76543, budget: 80000, savingsPotential: 1200 },
+    { id: 'm5', name: 'Taylor Chen', team: 'Growth', spend: 54210, budget: 70000, savingsPotential: 500 },
+    { id: 'm6', name: 'Adam', team: 'Platform Ops', spend: 172700, budget: 140000, savingsPotential: 11500 },
+  ],
+
+  // Company chain each manager escalates into if a monthly S3 review is missed.
+  // "Director" is the senior manager's own manager ("their manager" in the escalation chain).
+  orgChainAbove: {
+    m1: { seniorManager: 'Dana Whitfield', director: 'Morgan Lee', vp: 'Sam Okafor', ceo: 'Chris Anderson' },
+    m2: { seniorManager: 'Jordan Silva', director: 'Morgan Lee', vp: 'Sam Okafor', ceo: 'Chris Anderson' },
+    m3: { seniorManager: 'Dana Whitfield', director: 'Morgan Lee', vp: 'Sam Okafor', ceo: 'Chris Anderson' },
+    m4: { seniorManager: 'Jordan Silva', director: 'Morgan Lee', vp: 'Sam Okafor', ceo: 'Chris Anderson' },
+    m5: { seniorManager: 'Dana Whitfield', director: 'Morgan Lee', vp: 'Sam Okafor', ceo: 'Chris Anderson' },
+    m6: { seniorManager: 'Dana Whitfield', director: 'Morgan Lee', vp: 'Sam Okafor', ceo: 'Chris Anderson' },
+  },
+
+  orgSpendTrend: {
+    labels: ['Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026'],
+    values: [412000, 421000, 430000, 452000, 468000, 498204],
+  },
+
+  employees: [
+    { id: 'e1', managerId: 'm1', name: 'Alex Smith', team: 'Data Platform', spend: 45678, budget: 40000 },
+    { id: 'e2', managerId: 'm1', name: 'Priya Rao', team: 'Data Platform', spend: 38900, budget: 45000 },
+    { id: 'e3', managerId: 'm1', name: 'Sam Patel', team: 'Data Platform', spend: 51230, budget: 40000 },
+    { id: 'e4', managerId: 'm2', name: 'Jordan Kim', team: 'Analytics', spend: 34500, budget: 35000 },
+    { id: 'e5', managerId: 'm2', name: 'Casey Nguyen', team: 'Analytics', spend: 64265, budget: 65000 },
+    { id: 'e6', managerId: 'm3', name: 'Riley Brooks', team: 'Search Infra', spend: 72100, budget: 60000 },
+    { id: 'e7', managerId: 'm3', name: 'Drew Ellison', team: 'Search Infra', spend: 73130, budget: 60000 },
+    { id: 'e8', managerId: 'm4', name: 'Jamie Ortiz', team: 'ML Platform', spend: 41200, budget: 45000 },
+    { id: 'e9', managerId: 'm4', name: 'Harper Singh', team: 'ML Platform', spend: 35343, budget: 35000 },
+    { id: 'e10', managerId: 'm5', name: 'Skyler Diaz', team: 'Growth', spend: 28000, budget: 35000 },
+    { id: 'e11', managerId: 'm5', name: 'Reese Coleman', team: 'Growth', spend: 26210, budget: 35000 },
+    { id: 'e12', managerId: 'm6', name: 'Yi Yin', team: 'Platform Ops', spend: 48900, budget: 45000, lastReviewedAt: '2026-05-18' },
+    { id: 'e13', managerId: 'm6', name: 'Minyi Huang', team: 'Platform Ops', spend: 29600, budget: 40000, lastReviewedAt: '2026-07-02' },
+    { id: 'e14', managerId: 'm6', name: 'Maya', team: 'Platform Ops', spend: 43700, budget: 42000, lastReviewedAt: '2026-05-30' },
+    { id: 'e15', managerId: 'm6', name: 'Brian Mo', team: 'Platform Ops', spend: 37500, budget: 38000, lastReviewedAt: '2026-07-08' },
+    { id: 'e16', managerId: 'm6', name: 'Shruti Bharadwaj', team: 'Platform Ops', spend: 27800, budget: 40000, lastReviewedAt: '2026-06-01' },
+  ],
+
+  datasets: [
+    { id: 'd1', employeeId: 'e1', name: 'clickstream-raw', s3Path: 's3://acme-data/raw/clickstream/', type: 'Raw logs', environment: 'Prod', spend: 18234, sizeTb: 42.1, lastAccessedDays: 3, currentRetentionDays: 365, suggestedRetentionDays: 180 },
+    { id: 'd2', employeeId: 'e1', name: 'user-events-agg', s3Path: 's3://acme-data/analytics/user-events-agg/', type: 'Analytics', environment: 'Prod', spend: 15200, sizeTb: 12.4, lastAccessedDays: 1, currentRetentionDays: 730, suggestedRetentionDays: 730 },
+    { id: 'd3', employeeId: 'e1', name: 'nightly-backups', s3Path: 's3://acme-data/backups/nightly/', type: 'Backups', environment: 'Prod', spend: 12244, sizeTb: 30.0, lastAccessedDays: 92, currentRetentionDays: 365, suggestedRetentionDays: 90 },
+    { id: 'd4', employeeId: 'e2', name: 'feature-store-v2', s3Path: 's3://acme-data/analytics/feature-store-v2/', type: 'Analytics', environment: 'Prod', spend: 22100, sizeTb: 18.6, lastAccessedDays: 2, currentRetentionDays: 365, suggestedRetentionDays: 365 },
+    { id: 'd5', employeeId: 'e2', name: 'model-checkpoints', s3Path: 's3://acme-data/backups/model-checkpoints/', type: 'Backups', environment: 'Staging', spend: 16800, sizeTb: 24.3, lastAccessedDays: 145, currentRetentionDays: 180, suggestedRetentionDays: 60 },
+    { id: 'd6', employeeId: 'e3', name: 'search-logs-raw', s3Path: 's3://acme-data/raw/search-logs/', type: 'Raw logs', environment: 'Prod', spend: 24300, sizeTb: 55.7, lastAccessedDays: 6, currentRetentionDays: 365, suggestedRetentionDays: 180 },
+    { id: 'd7', employeeId: 'e3', name: 'query-analytics', s3Path: 's3://acme-data/analytics/query-analytics/', type: 'Analytics', environment: 'Prod', spend: 14830, sizeTb: 9.8, lastAccessedDays: 4, currentRetentionDays: 365, suggestedRetentionDays: 365 },
+    { id: 'd8', employeeId: 'e3', name: 'archive-snapshots', s3Path: 's3://acme-data/backups/archive-snapshots/', type: 'Backups', environment: 'Dev', spend: 12100, sizeTb: 33.2, lastAccessedDays: 210, currentRetentionDays: 730, suggestedRetentionDays: 180 },
+    { id: 'd9', employeeId: 'e4', name: 'campaign-attribution', s3Path: 's3://acme-data/analytics/campaign-attribution/', type: 'Analytics', environment: 'Prod', spend: 19800, sizeTb: 14.2, lastAccessedDays: 2, currentRetentionDays: 365, suggestedRetentionDays: 365 },
+    { id: 'd10', employeeId: 'e4', name: 'ab-test-logs', s3Path: 's3://acme-data/raw/ab-test-logs/', type: 'Raw logs', environment: 'Staging', spend: 14700, sizeTb: 21.5, lastAccessedDays: 45, currentRetentionDays: 180, suggestedRetentionDays: 90 },
+    { id: 'd11', employeeId: 'e5', name: 'bi-warehouse-extract', s3Path: 's3://acme-data/analytics/bi-warehouse-extract/', type: 'Analytics', environment: 'Prod', spend: 38200, sizeTb: 30.1, lastAccessedDays: 1, currentRetentionDays: 730, suggestedRetentionDays: 730 },
+    { id: 'd12', employeeId: 'e5', name: 'legacy-reports-backup', s3Path: 's3://acme-data/backups/legacy-reports/', type: 'Backups', environment: 'Dev', spend: 26065, sizeTb: 40.0, lastAccessedDays: 260, currentRetentionDays: 730, suggestedRetentionDays: 180 },
+    { id: 'd13', employeeId: 'e6', name: 'search-index-snapshots', s3Path: 's3://acme-data/backups/search-index-snapshots/', type: 'Backups', environment: 'Prod', spend: 41200, sizeTb: 60.4, lastAccessedDays: 12, currentRetentionDays: 365, suggestedRetentionDays: 180 },
+    { id: 'd14', employeeId: 'e6', name: 'crawler-raw-pages', s3Path: 's3://acme-data/raw/crawler-raw-pages/', type: 'Raw logs', environment: 'Prod', spend: 30900, sizeTb: 88.7, lastAccessedDays: 5, currentRetentionDays: 365, suggestedRetentionDays: 365 },
+    { id: 'd15', employeeId: 'e7', name: 'relevance-model-ckpts', s3Path: 's3://acme-data/backups/relevance-model-ckpts/', type: 'Backups', environment: 'Staging', spend: 33130, sizeTb: 25.0, lastAccessedDays: 130, currentRetentionDays: 180, suggestedRetentionDays: 60 },
+    { id: 'd16', employeeId: 'e7', name: 'query-log-analytics', s3Path: 's3://acme-data/analytics/query-log-analytics/', type: 'Analytics', environment: 'Prod', spend: 40000, sizeTb: 22.3, lastAccessedDays: 3, currentRetentionDays: 365, suggestedRetentionDays: 365 },
+    { id: 'd17', employeeId: 'e8', name: 'training-datasets-v3', s3Path: 's3://acme-data/analytics/training-datasets-v3/', type: 'Analytics', environment: 'Prod', spend: 24200, sizeTb: 19.0, lastAccessedDays: 2, currentRetentionDays: 365, suggestedRetentionDays: 365 },
+    { id: 'd18', employeeId: 'e8', name: 'model-artifacts-backup', s3Path: 's3://acme-data/backups/model-artifacts-backup/', type: 'Backups', environment: 'Prod', spend: 17000, sizeTb: 28.4, lastAccessedDays: 95, currentRetentionDays: 365, suggestedRetentionDays: 90 },
+    { id: 'd19', employeeId: 'e9', name: 'feature-eng-scratch', s3Path: 's3://acme-data/analytics/feature-eng-scratch/', type: 'Analytics', environment: 'Dev', spend: 20343, sizeTb: 11.2, lastAccessedDays: 40, currentRetentionDays: 90, suggestedRetentionDays: 30 },
+    { id: 'd20', employeeId: 'e9', name: 'eval-results-archive', s3Path: 's3://acme-data/backups/eval-results-archive/', type: 'Backups', environment: 'Prod', spend: 15000, sizeTb: 16.8, lastAccessedDays: 200, currentRetentionDays: 365, suggestedRetentionDays: 90 },
+    { id: 'd21', employeeId: 'e10', name: 'growth-experiments', s3Path: 's3://acme-data/analytics/growth-experiments/', type: 'Analytics', environment: 'Prod', spend: 18000, sizeTb: 8.4, lastAccessedDays: 1, currentRetentionDays: 365, suggestedRetentionDays: 365 },
+    { id: 'd22', employeeId: 'e10', name: 'onboarding-funnel-logs', s3Path: 's3://acme-data/raw/onboarding-funnel-logs/', type: 'Raw logs', environment: 'Prod', spend: 10000, sizeTb: 12.9, lastAccessedDays: 20, currentRetentionDays: 180, suggestedRetentionDays: 90 },
+    { id: 'd23', employeeId: 'e11', name: 'retention-cohort-backup', s3Path: 's3://acme-data/backups/retention-cohort-backup/', type: 'Backups', environment: 'Dev', spend: 14210, sizeTb: 22.0, lastAccessedDays: 300, currentRetentionDays: 730, suggestedRetentionDays: 180 },
+    { id: 'd24', employeeId: 'e11', name: 'campaign-perf-analytics', s3Path: 's3://acme-data/analytics/campaign-perf-analytics/', type: 'Analytics', environment: 'Prod', spend: 12000, sizeTb: 9.1, lastAccessedDays: 4, currentRetentionDays: 365, suggestedRetentionDays: 365 },
+
+    // Adam's team (Platform Ops) — includes createdAt/forecastSpend/reviewNotes to
+    // demonstrate the high-spend / over-forecast / forecast-sanity suggested actions.
+    { id: 'd25', employeeId: 'e12', name: 'realtime-events-raw', s3Path: 's3://acme-data/raw/realtime-events/', type: 'Raw logs', environment: 'Prod', spend: 27400, sizeTb: 34.2, lastAccessedDays: 1, currentRetentionDays: 365, suggestedRetentionDays: 180, createdAt: '2026-06-20', forecastSpend: null, reviewNotes: [] },
+    { id: 'd26', employeeId: 'e12', name: 'yi-etl-outputs', s3Path: 's3://acme-data/analytics/yi-etl-outputs/', type: 'Analytics', environment: 'Prod', spend: 21500, sizeTb: 15.0, lastAccessedDays: 2, currentRetentionDays: 365, suggestedRetentionDays: 365, createdAt: '2025-01-10', forecastSpend: 16000, reviewNotes: [] },
+
+    { id: 'd27', employeeId: 'e13', name: 'model-training-cache', s3Path: 's3://acme-data/backups/model-training-cache/', type: 'Backups', environment: 'Staging', spend: 19800, sizeTb: 20.0, lastAccessedDays: 8, currentRetentionDays: 180, suggestedRetentionDays: 180, createdAt: '2025-03-01', forecastSpend: 20000, reviewNotes: [{ author: 'Minyi Huang', date: '2026-06-15', note: 'Forecast still tracks actuals within 5%; no action needed.' }] },
+    { id: 'd28', employeeId: 'e13', name: 'pipeline-configs', s3Path: 's3://acme-data/analytics/pipeline-configs/', type: 'Analytics', environment: 'Prod', spend: 9800, sizeTb: 3.2, lastAccessedDays: 3, currentRetentionDays: 365, suggestedRetentionDays: 365, createdAt: '2024-11-01', forecastSpend: null, reviewNotes: [] },
+
+    { id: 'd29', employeeId: 'e14', name: 'sensor-stream-raw', s3Path: 's3://acme-data/raw/sensor-stream/', type: 'Raw logs', environment: 'Prod', spend: 26200, sizeTb: 30.5, lastAccessedDays: 1, currentRetentionDays: 365, suggestedRetentionDays: 180, createdAt: '2026-06-28', forecastSpend: null, reviewNotes: [] },
+    { id: 'd30', employeeId: 'e14', name: 'quarterly-reporting-extract', s3Path: 's3://acme-data/analytics/quarterly-reporting-extract/', type: 'Analytics', environment: 'Prod', spend: 17500, sizeTb: 10.8, lastAccessedDays: 5, currentRetentionDays: 365, suggestedRetentionDays: 365, createdAt: '2024-08-01', forecastSpend: 18000, reviewNotes: [{ author: 'Maya', date: '2026-05-25', note: 'Forecast holds; extract volume stable quarter over quarter.' }] },
+
+    { id: 'd31', employeeId: 'e15', name: 'edge-cache-logs', s3Path: 's3://acme-data/raw/edge-cache-logs/', type: 'Raw logs', environment: 'Prod', spend: 24000, sizeTb: 28.0, lastAccessedDays: 2, currentRetentionDays: 365, suggestedRetentionDays: 180, createdAt: '2024-05-01', forecastSpend: 17000, reviewNotes: [] },
+    { id: 'd32', employeeId: 'e15', name: 'infra-metrics-archive', s3Path: 's3://acme-data/backups/infra-metrics-archive/', type: 'Backups', environment: 'Dev', spend: 13500, sizeTb: 19.0, lastAccessedDays: 60, currentRetentionDays: 365, suggestedRetentionDays: 180, createdAt: '2023-09-01', forecastSpend: null, reviewNotes: [] },
+
+    { id: 'd33', employeeId: 'e16', name: 'customer-support-transcripts', s3Path: 's3://acme-data/analytics/customer-support-transcripts/', type: 'Analytics', environment: 'Prod', spend: 12000, sizeTb: 6.4, lastAccessedDays: 4, currentRetentionDays: 365, suggestedRetentionDays: 365, createdAt: '2024-02-01', forecastSpend: 24000, reviewNotes: [] },
+    { id: 'd34', employeeId: 'e16', name: 'compliance-archive', s3Path: 's3://acme-data/backups/compliance-archive/', type: 'Backups', environment: 'Dev', spend: 15800, sizeTb: 26.0, lastAccessedDays: 190, currentRetentionDays: 730, suggestedRetentionDays: 365, createdAt: '2023-01-01', forecastSpend: null, reviewNotes: [] },
+  ],
+
+  partitionAggregates: {
+    d1: {
+      bins: [
+        { range: '0–30d', sizeTb: 8.2 },
+        { range: '31–90d', sizeTb: 11.4 },
+        { range: '91–180d', sizeTb: 10.1 },
+        { range: '180d+', sizeTb: 12.4 },
+      ],
+      unusedFraction: 0.42,
+      candidateDeletionSizeTb: 12.4,
+    },
+    d13: {
+      bins: [
+        { range: '0–30d', sizeTb: 10.4 },
+        { range: '31–90d', sizeTb: 14.0 },
+        { range: '91–180d', sizeTb: 17.8 },
+        { range: '180d+', sizeTb: 18.2 },
+      ],
+      unusedFraction: 0.38,
+      candidateDeletionSizeTb: 18.2,
+    },
+  },
+
+  approvals: [
+    { id: 'ar1', datasetId: 'd3', employeeId: 'e1', managerId: 'm1', type: 'retention_change', proposedChange: 'Reduce retention from 365d to 90d', estimatedSavings: 4200, status: 'pending', createdAt: '2026-06-28' },
+    { id: 'ar2', datasetId: 'd1', employeeId: 'e1', managerId: 'm1', type: 'deletion', proposedChange: 'Delete partitions older than 180d (12.4 TB)', estimatedSavings: 2850, status: 'pending', createdAt: '2026-06-30' },
+    { id: 'ar3', datasetId: 'd5', employeeId: 'e2', managerId: 'm1', type: 'retention_change', proposedChange: 'Reduce retention from 180d to 60d', estimatedSavings: 3100, status: 'approved', createdAt: '2026-06-20' },
+    { id: 'ar4', datasetId: 'd8', employeeId: 'e3', managerId: 'm1', type: 'deletion', proposedChange: 'Delete unused Dev snapshot partitions (18 TB)', estimatedSavings: 1900, status: 'pending', createdAt: '2026-07-01' },
+    { id: 'ar5', datasetId: 'd6', employeeId: 'e3', managerId: 'm1', type: 'retention_change', proposedChange: 'Reduce retention from 365d to 180d', estimatedSavings: 5400, status: 'rejected', createdAt: '2026-06-15' },
+    { id: 'ar6', datasetId: 'd13', employeeId: 'e6', managerId: 'm3', type: 'deletion', proposedChange: 'Delete search index snapshots older than 180d (18.2 TB)', estimatedSavings: 3800, status: 'pending', createdAt: '2026-07-02' },
+    { id: 'ar7', datasetId: 'd19', employeeId: 'e9', managerId: 'm4', type: 'retention_change', proposedChange: 'Reduce retention from 90d to 30d', estimatedSavings: 900, status: 'approved', createdAt: '2026-06-18' },
+    { id: 'ar8', datasetId: 'd12', employeeId: 'e5', managerId: 'm2', type: 'deletion', proposedChange: 'Delete unused legacy reports backup (40 TB)', estimatedSavings: 2600, status: 'pending', createdAt: '2026-07-03' },
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// Lookups
+// ---------------------------------------------------------------------------
+S3.getManager = (id) => S3.data.managers.find((m) => m.id === id);
+S3.getEmployeesForManager = (managerId) => S3.data.employees.filter((e) => e.managerId === managerId);
+S3.getEmployee = (id) => S3.data.employees.find((e) => e.id === id);
+S3.getDatasetsForEmployee = (employeeId) => S3.data.datasets.filter((d) => d.employeeId === employeeId);
+S3.getDataset = (id) => S3.data.datasets.find((d) => d.id === id);
+S3.getApproval = (id) => S3.data.approvals.find((a) => a.id === id);
+S3.getApprovalsForDataset = (datasetId) => S3.data.approvals.filter((a) => a.datasetId === datasetId);
+
+// ---------------------------------------------------------------------------
+// Formatting helpers
+// ---------------------------------------------------------------------------
+S3.fmtUSD = (n) => '$' + Math.round(n).toLocaleString('en-US');
+S3.fmtTB = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' TB';
+S3.fmtDaysAgo = (n) => (n <= 1 ? 'Today' : n + ' days ago');
+S3.parseHash = () => {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  const [route, query] = raw.split('?');
+  return { route: route || 'index', params: new URLSearchParams(query || '') };
+};
+S3.qs = (key) => S3.parseHash().params.get(key);
+
+S3.overUnder = (spend, budget) => {
+  const delta = spend - budget;
+  return { delta, over: delta > 0 };
+};
+
+// ---------------------------------------------------------------------------
+// Forecast / review-cadence helpers
+// ---------------------------------------------------------------------------
+S3.NOW = new Date('2026-07-13'); // fixed "today" so the fictional dates above stay consistent
+S3.HIGH_SPEND_THRESHOLD_USD = 20000;
+S3.NEW_DATASET_MAX_AGE_DAYS = 45;
+S3.REVIEW_DUE_DAYS = 30;
+
+S3.daysSince = (dateStr) => {
+  if (!dateStr) return Infinity;
+  return Math.round((S3.NOW - new Date(dateStr)) / 86400000);
+};
+
+S3.isReviewOverdue = (employee) => S3.daysSince(employee.lastReviewedAt) > S3.REVIEW_DUE_DAYS;
+
+S3.getEscalationChain = (managerId) => {
+  const manager = S3.getManager(managerId);
+  const above = S3.data.orgChainAbove[managerId] || {};
+  return [
+    { role: 'Manager', name: manager ? manager.name : '—' },
+    { role: 'Senior Manager', name: above.seniorManager || '—' },
+    { role: 'Director', name: above.director || '—' },
+    { role: 'VP', name: above.vp || '—' },
+    { role: 'CEO', name: above.ceo || '—' },
+  ];
+};
+
+// Decides the single most relevant suggested action for a dataset:
+// new + high spend > over forecast > forecast sanity check > retention tightening > none.
+S3.datasetInsight = (d) => {
+  const isNew = S3.daysSince(d.createdAt) <= S3.NEW_DATASET_MAX_AGE_DAYS;
+  const isHighSpend = d.spend >= S3.HIGH_SPEND_THRESHOLD_USD;
+  const hasForecast = d.forecastSpend != null;
+  const overForecast = hasForecast && d.spend > d.forecastSpend * 1.05;
+  const retentionChanged = d.suggestedRetentionDays !== d.currentRetentionDays;
+
+  if (isHighSpend && isNew) {
+    return {
+      tone: 'critical',
+      label: 'New + high spend',
+      detail: `${S3.daysSince(d.createdAt)}d old with no forecast history yet. Tighten retention (e.g. ${d.suggestedRetentionDays}d) and submit an initial spend forecast now.`,
+    };
+  }
+  if (overForecast) {
+    return {
+      tone: 'warning',
+      label: 'Over forecast',
+      detail: `Actual ${S3.fmtUSD(d.spend)}/mo vs forecast ${S3.fmtUSD(d.forecastSpend)}/mo — ask the owner and manager to re-forecast.`,
+    };
+  }
+  if (hasForecast) {
+    const variance = Math.abs(d.spend - d.forecastSpend) / d.forecastSpend;
+    if (variance > 0.25) {
+      return {
+        tone: 'warning',
+        label: 'Forecast may be stale',
+        detail: `Actual ${S3.fmtUSD(d.spend)}/mo vs forecast ${S3.fmtUSD(d.forecastSpend)}/mo — check whether the predicted value still makes sense.`,
+      };
+    }
+    return {
+      tone: 'good',
+      label: 'Forecast on track',
+      detail: `Actual ${S3.fmtUSD(d.spend)}/mo tracks forecast ${S3.fmtUSD(d.forecastSpend)}/mo.`,
+    };
+  }
+  if (retentionChanged) {
+    return {
+      tone: 'warning',
+      label: 'Tighten retention',
+      detail: `Tighten retention from ${d.currentRetentionDays}d to ${d.suggestedRetentionDays}d.`,
+    };
+  }
+  return { tone: 'neutral', label: 'No action needed', detail: 'No action needed.' };
+};
+
+// Small inline icons (16x16, currentColor) used inside status pills.
+S3.icons = {
+  good: '<svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm3.28 5.28-4 4a.75.75 0 0 1-1.06 0l-2-2a.75.75 0 1 1 1.06-1.06L6.75 8.69l3.47-3.47a.75.75 0 0 1 1.06 1.06Z"/></svg>',
+  warning: '<svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="currentColor"><path d="M8 1.5a1 1 0 0 1 .87.5l6.25 10.83A1 1 0 0 1 14.25 14H1.75a1 1 0 0 1-.87-1.17L7.13 2a1 1 0 0 1 .87-.5ZM8 6a.75.75 0 0 0-.75.75v3a.75.75 0 0 0 1.5 0v-3A.75.75 0 0 0 8 6Zm0 5.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z"/></svg>',
+  critical: '<svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="currentColor"><path d="M8 1.5a1 1 0 0 1 .87.5l6.25 10.83A1 1 0 0 1 14.25 14H1.75a1 1 0 0 1-.87-1.17L7.13 2a1 1 0 0 1 .87-.5ZM8 6a.75.75 0 0 0-.75.75v3a.75.75 0 0 0 1.5 0v-3A.75.75 0 0 0 8 6Zm0 5.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z"/></svg>',
+  neutral: '<svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm.75 3.5v3.69l2.4 1.4a.75.75 0 1 1-.76 1.3l-2.76-1.62a.75.75 0 0 1-.38-.65V4.5a.75.75 0 0 1 1.5 0Z"/></svg>',
+};
+
+const TONE_CLASSES = {
+  good: 'bg-[#0ca30c]/10 text-[#0ca30c]',
+  warning: 'bg-[#fab219]/15 text-[#a15c00]',
+  serious: 'bg-[#ec835a]/15 text-[#b34319]',
+  critical: 'bg-[#d03b3b]/10 text-[#d03b3b]',
+  neutral: 'bg-slate-100 text-slate-600',
+};
+
+S3.statusPill = (label, tone) => {
+  const cls = TONE_CLASSES[tone] || TONE_CLASSES.neutral;
+  const icon = S3.icons[tone] || S3.icons.neutral;
+  return `<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${cls}">${icon}${label}</span>`;
+};
+
+S3.budgetStatusPill = (spend, budget) => {
+  const { over } = S3.overUnder(spend, budget);
+  return over ? S3.statusPill('Over budget', 'critical') : S3.statusPill('Under budget', 'good');
+};
+
+S3.approvalStatusPill = (status) => {
+  if (status === 'approved') return S3.statusPill('Approved', 'good');
+  if (status === 'rejected') return S3.statusPill('Rejected', 'critical');
+  return S3.statusPill('Pending', 'warning');
+};
+
+// ---------------------------------------------------------------------------
+// Fake users, avatars, and impersonation ("switch person")
+// ---------------------------------------------------------------------------
+S3.initials = (name) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+
+const AVATAR_HUE_ORDER = ['blue', 'aqua', 'yellow', 'green', 'violet', 'red', 'magenta', 'orange'];
+S3.avatarColorFor = (id) => {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  return S3.palette.categorical[AVATAR_HUE_ORDER[hash % AVATAR_HUE_ORDER.length]];
+};
+
+S3.avatarHtml = (person, sizePx) => {
+  const size = sizePx || 32;
+  const color = S3.avatarColorFor(person.id);
+  const fontSize = Math.round(size * 0.38);
+  return `<span class="inline-flex flex-none items-center justify-center rounded-full font-semibold text-white" style="width:${size}px;height:${size}px;font-size:${fontSize}px;background:${color}">${S3.initials(person.name)}</span>`;
+};
+
+const CURRENT_MANAGER_KEY = 's3cm-current-manager-id';
+S3.getCurrentManagerId = () => {
+  const stored = window.localStorage.getItem(CURRENT_MANAGER_KEY);
+  return S3.getManager(stored) ? stored : 'm1';
+};
+S3.setCurrentManagerId = (id) => window.localStorage.setItem(CURRENT_MANAGER_KEY, id);
+
+const NAV_LINKS = [
+  { key: 'overview', href: '#index', label: 'Overview' },
+  { key: 'budgets', href: '#budget', label: 'Budgets' },
+  { key: 'approvals', href: '#approvals', label: 'Approvals' },
+];
+
+S3.renderHeader = (activeKey) => {
+  const container = document.getElementById('appHeader');
+  if (!container) return;
+  const current = S3.getManager(S3.getCurrentManagerId());
+
+  const navHtml = NAV_LINKS.map((link) => {
+    const cls = link.key === activeKey ? 'font-medium text-sky-700' : 'text-slate-700 hover:text-slate-900';
+    return `<a href="${link.href}" class="${cls}">${link.label}</a>`;
+  }).join('');
+
+  const switcherRows = S3.data.managers.map((m) => `
+    <button type="button" data-switch-manager="${m.id}"
+      class="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-slate-50 ${m.id === current.id ? 'bg-sky-50' : ''}">
+      ${S3.avatarHtml(m, 28)}
+      <span class="min-w-0 flex-1">
+        <span class="block truncate font-medium text-slate-900">${m.name}</span>
+        <span class="block truncate text-xs text-slate-500">${m.team}</span>
+      </span>
+      ${m.id === current.id ? '<span class="text-xs font-medium text-sky-700">Current</span>' : ''}
+    </button>`).join('');
+
+  container.innerHTML = `
+    <header class="bg-white border-b border-slate-200">
+      <div class="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="h-8 w-8 rounded bg-sky-600"></div>
+          <span class="text-lg font-semibold text-slate-900">S3 Cost Manager</span>
+        </div>
+        <nav class="flex items-center gap-6 text-sm">${navHtml}</nav>
+        <div class="relative">
+          <button id="userSwitchBtn" type="button" class="flex items-center gap-2 rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-700 hover:bg-slate-100">
+            ${S3.avatarHtml(current, 24)}
+            <span>Manager: ${current.name}</span>
+            <svg viewBox="0 0 16 16" class="h-3.5 w-3.5 text-slate-400" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
+          </button>
+          <div id="userSwitchPanel" class="hidden absolute right-0 z-20 mt-2 w-64 rounded-lg border border-slate-200 bg-white shadow-lg">
+            <div class="border-b border-slate-100 px-3 py-2 text-xs font-medium uppercase tracking-wide text-slate-500">Impersonate manager</div>
+            <div class="max-h-80 overflow-y-auto py-1">${switcherRows}</div>
+          </div>
+        </div>
+      </div>
+    </header>`;
+
+  const btn = document.getElementById('userSwitchBtn');
+  const panel = document.getElementById('userSwitchPanel');
+  btn.addEventListener('click', (evt) => {
+    evt.stopPropagation();
+    panel.classList.toggle('hidden');
+  });
+  panel.querySelectorAll('button[data-switch-manager]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const id = row.getAttribute('data-switch-manager');
+      S3.setCurrentManagerId(id);
+      const target = `manager?id=${id}`;
+      if (S3.parseHash().route === 'manager' && window.location.hash.slice(1) === target) {
+        S3.router();
+      } else {
+        window.location.hash = target;
+      }
+    });
+  });
+  document.addEventListener('click', (evt) => {
+    if (!panel.contains(evt.target) && evt.target !== btn) panel.classList.add('hidden');
+  });
+};
+
+// ---------------------------------------------------------------------------
+// Chart.js shared defaults
+// ---------------------------------------------------------------------------
+S3.configureChartDefaults = () => {
+  if (typeof Chart === 'undefined') return;
+  Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  Chart.defaults.color = S3.palette.chrome.muted;
+  Chart.defaults.borderColor = S3.palette.chrome.gridline;
+  Chart.defaults.plugins.tooltip.backgroundColor = '#0b0b0b';
+  Chart.defaults.plugins.tooltip.padding = 8;
+  Chart.defaults.plugins.tooltip.cornerRadius = 6;
+  Chart.defaults.plugins.tooltip.titleFont = { weight: '600' };
+};
+
+S3.currencyTicks = { callback: (value) => '$' + Number(value).toLocaleString('en-US') };
+
+// ---------------------------------------------------------------------------
+// Page renderers
+// ---------------------------------------------------------------------------
+
+S3.initOrgOverview = () => {
+  S3.configureChartDefaults();
+  const managers = S3.data.managers;
+
+  const totalSpend = managers.reduce((sum, m) => sum + m.spend, 0);
+  const overCount = managers.filter((m) => S3.overUnder(m.spend, m.budget).over).length;
+  const savingsTotal = managers.reduce((sum, m) => sum + m.savingsPotential, 0);
+
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  setText('kpiTotalSpend', S3.fmtUSD(totalSpend));
+  setText('kpiOverBudget', String(overCount));
+  setText('kpiSavings', S3.fmtUSD(savingsTotal));
+
+  const tbody = document.getElementById('managerTableBody');
+  if (tbody) {
+    tbody.innerHTML = managers.map((m) => {
+      const { delta } = S3.overUnder(m.spend, m.budget);
+      const deltaLabel = (delta > 0 ? '+' : '') + S3.fmtUSD(delta);
+      return `
+        <tr class="border-t border-slate-100" data-manager-id="${m.id}">
+          <td class="px-4 py-3 text-sm font-medium text-slate-900">
+            <span class="flex items-center gap-2">${S3.avatarHtml(m, 24)}${m.name}</span>
+          </td>
+          <td class="px-4 py-3 text-sm text-slate-600">${m.team}</td>
+          <td class="px-4 py-3 text-sm text-slate-900 tabular-nums">${S3.fmtUSD(m.spend)}</td>
+          <td class="px-4 py-3 text-sm text-slate-600 tabular-nums">${S3.fmtUSD(m.budget)}</td>
+          <td class="px-4 py-3 text-sm tabular-nums ${delta > 0 ? 'text-[#d03b3b]' : 'text-[#0ca30c]'}">${deltaLabel}</td>
+          <td class="px-4 py-3">${S3.budgetStatusPill(m.spend, m.budget)}</td>
+          <td class="px-4 py-3 text-sm">
+            <a href="#manager?id=${m.id}" class="font-medium text-sky-700 hover:text-sky-900">View team &rarr;</a>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  const ctx = document.getElementById('orgSpendChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: S3.data.orgSpendTrend.labels,
+        datasets: [{
+          label: 'S3 spend',
+          data: S3.data.orgSpendTrend.values,
+          borderColor: S3.palette.categorical.blue,
+          backgroundColor: S3.palette.categorical.blue + '1a',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: S3.palette.categorical.blue,
+          pointBorderColor: S3.palette.chrome.surface,
+          pointBorderWidth: 2,
+          tension: 0.25,
+          fill: true,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (item) => 'S3 spend: ' + S3.fmtUSD(item.parsed.y) } },
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: S3.currencyTicks, grid: { color: S3.palette.chrome.gridline } },
+          x: { grid: { display: false } },
+        },
+      },
+    });
+  }
+};
+
+S3.initManagerDetail = () => {
+  S3.configureChartDefaults();
+  const managerId = S3.qs('id') || S3.getCurrentManagerId();
+  const manager = S3.getManager(managerId);
+  if (!manager) return;
+
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  const nameEl = document.getElementById('managerName');
+  if (nameEl) nameEl.innerHTML = `<span class="inline-flex items-center gap-3">${S3.avatarHtml(manager, 36)}<span>${manager.name}</span></span>`;
+  setText('managerTeam', manager.team);
+  setText('kpiTeamSpend', S3.fmtUSD(manager.spend));
+  setText('kpiTeamBudget', S3.fmtUSD(manager.budget));
+  setText('kpiTeamSavings', S3.fmtUSD(manager.savingsPotential));
+
+  const statusEl = document.getElementById('kpiTeamStatus');
+  if (statusEl) statusEl.innerHTML = S3.budgetStatusPill(manager.spend, manager.budget);
+
+  const employees = S3.getEmployeesForManager(managerId);
+
+  const tbody = document.getElementById('employeeTableBody');
+  if (tbody) {
+    tbody.innerHTML = employees.map((e) => {
+      const { delta } = S3.overUnder(e.spend, e.budget);
+      const deltaLabel = (delta > 0 ? '+' : '') + S3.fmtUSD(delta);
+      const overdue = S3.isReviewOverdue(e);
+      return `
+        <tr class="border-t border-slate-100" data-employee-id="${e.id}">
+          <td class="px-4 py-3 text-sm font-medium text-slate-900">
+            <span class="flex items-center gap-2">${S3.avatarHtml(e, 24)}${e.name}</span>
+          </td>
+          <td class="px-4 py-3 text-sm text-slate-600">${e.team}</td>
+          <td class="px-4 py-3 text-sm text-slate-900 tabular-nums">${S3.fmtUSD(e.spend)}</td>
+          <td class="px-4 py-3 text-sm text-slate-600 tabular-nums">${S3.fmtUSD(e.budget)}</td>
+          <td class="px-4 py-3 text-sm tabular-nums ${delta > 0 ? 'text-[#d03b3b]' : 'text-[#0ca30c]'}">${deltaLabel}</td>
+          <td class="px-4 py-3">${S3.budgetStatusPill(e.spend, e.budget)}</td>
+          <td class="px-4 py-3 text-sm text-slate-600">${e.lastReviewedAt || 'Never'}</td>
+          <td class="px-4 py-3">${overdue ? S3.statusPill('Escalation triggered', 'critical') : S3.statusPill('On track', 'good')}</td>
+          <td class="px-4 py-3 text-sm">
+            <a href="#employee?id=${e.id}" class="font-medium text-sky-700 hover:text-sky-900">View datasets &rarr;</a>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  const ctx = document.getElementById('managerEmployeesChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: employees.map((e) => e.name),
+        datasets: [{
+          label: 'S3 spend',
+          data: employees.map((e) => e.spend),
+          backgroundColor: S3.palette.categorical.blue,
+          borderRadius: 4,
+          maxBarThickness: 24,
+        }],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (item) => S3.fmtUSD(item.parsed.x) } },
+        },
+        scales: {
+          x: { beginAtZero: true, ticks: S3.currencyTicks, grid: { color: S3.palette.chrome.gridline } },
+          y: { grid: { display: false } },
+        },
+      },
+    });
+  }
+};
+
+S3.initEmployeeDatasets = () => {
+  S3.configureChartDefaults();
+  const defaultEmployeeId = () => {
+    const teamMembers = S3.getEmployeesForManager(S3.getCurrentManagerId());
+    return teamMembers.length ? teamMembers[0].id : 'e1';
+  };
+  const employeeId = S3.qs('id') || defaultEmployeeId();
+  const employee = S3.getEmployee(employeeId);
+  if (!employee) return;
+  const manager = S3.getManager(employee.managerId);
+
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  const nameEl = document.getElementById('employeeName');
+  if (nameEl) nameEl.innerHTML = `<span class="inline-flex items-center gap-3">${S3.avatarHtml(employee, 36)}<span>${employee.name}</span></span>`;
+  setText('employeeTeam', employee.team);
+  setText('employeeManager', manager ? manager.name : '—');
+  const backLink = document.getElementById('backLink');
+  if (backLink) backLink.href = `#manager?id=${employee.managerId}`;
+  setText('kpiEmployeeSpend', S3.fmtUSD(employee.spend));
+  setText('kpiEmployeeBudget', S3.fmtUSD(employee.budget));
+
+  const statusEl = document.getElementById('kpiEmployeeStatus');
+  if (statusEl) statusEl.innerHTML = S3.budgetStatusPill(employee.spend, employee.budget);
+
+  const overdue = S3.isReviewOverdue(employee);
+  setText('kpiLastReviewed', employee.lastReviewedAt || 'Never reviewed');
+  const reviewStatusEl = document.getElementById('kpiReviewStatus');
+  if (reviewStatusEl) reviewStatusEl.innerHTML = overdue ? S3.statusPill('Escalation triggered', 'critical') : S3.statusPill('On track', 'good');
+
+  const datasets = S3.getDatasetsForEmployee(employeeId);
+
+  const tbody = document.getElementById('datasetTableBody');
+  if (tbody) {
+    tbody.innerHTML = datasets.map((d) => {
+      const insight = S3.datasetInsight(d);
+      return `
+        <tr class="border-t border-slate-100" data-dataset-id="${d.id}">
+          <td class="px-4 py-3 text-sm font-medium text-slate-900">${d.name}</td>
+          <td class="px-4 py-3 text-sm text-slate-600">${d.type}</td>
+          <td class="px-4 py-3 text-sm text-slate-900 tabular-nums">${S3.fmtUSD(d.spend)}</td>
+          <td class="px-4 py-3 text-sm text-slate-600 tabular-nums">${S3.fmtTB(d.sizeTb)}</td>
+          <td class="px-4 py-3 text-sm text-slate-600">${S3.fmtDaysAgo(d.lastAccessedDays)}</td>
+          <td class="px-4 py-3 text-sm text-slate-600">${d.currentRetentionDays}d</td>
+          <td class="px-4 py-3 text-sm max-w-xs">
+            <div>${S3.statusPill(insight.label, insight.tone)}</div>
+            <div class="mt-1 text-xs text-slate-500">${insight.detail}</div>
+          </td>
+          <td class="px-4 py-3 text-sm whitespace-nowrap">
+            <a href="#dataset?id=${d.id}" class="font-medium text-sky-700 hover:text-sky-900">Details</a>
+            <a href="#dataset?id=${d.id}&section=approval" class="ml-3 font-medium text-sky-700 hover:text-sky-900">Propose cleanup</a>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  const renderForecastNotes = () => {
+    const notesEl = document.getElementById('forecastNotesList');
+    if (!notesEl) return;
+    const forecasted = datasets.filter((d) => d.forecastSpend != null);
+    notesEl.innerHTML = forecasted.length ? forecasted.map((d) => {
+      const insight = S3.datasetInsight(d);
+      const notes = d.reviewNotes || [];
+      return `
+        <div class="rounded-md border border-slate-100 p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-slate-900">${d.name}</span>
+            ${S3.statusPill(insight.label, insight.tone)}
+          </div>
+          <p class="mt-1 text-xs text-slate-600">${insight.detail}</p>
+          <div class="mt-2 space-y-1">
+            ${notes.length
+              ? notes.map((n) => `<p class="text-xs text-slate-500"><span class="font-medium text-slate-700">${n.author}</span> (${n.date}): ${n.note}</p>`).join('')
+              : '<p class="text-xs text-slate-400">No review notes yet.</p>'}
+          </div>
+          <form data-note-form="${d.id}" class="mt-2 flex gap-2">
+            <input type="text" placeholder="Add a review note…"
+              class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+            <button type="submit" class="rounded-md bg-sky-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-sky-700">Add</button>
+          </form>
+        </div>`;
+    }).join('') : '<p class="text-sm text-slate-500">No forecasted datasets for this employee yet.</p>';
+
+    notesEl.querySelectorAll('form[data-note-form]').forEach((form) => {
+      form.addEventListener('submit', (evt) => {
+        evt.preventDefault();
+        const dataset = S3.getDataset(form.getAttribute('data-note-form'));
+        const input = form.querySelector('input');
+        const text = input.value.trim();
+        if (!text || !dataset) return;
+        dataset.reviewNotes = dataset.reviewNotes || [];
+        dataset.reviewNotes.push({ author: employee.name, date: S3.NOW.toISOString().slice(0, 10), note: text });
+        renderForecastNotes();
+      });
+    });
+  };
+  renderForecastNotes();
+
+  const escalationEl = document.getElementById('escalationCard');
+  if (escalationEl) {
+    const chain = S3.getEscalationChain(employee.managerId);
+    escalationEl.innerHTML = overdue ? `
+        <h2 class="text-sm font-medium text-slate-900">Escalation chain</h2>
+        <p class="mt-1 text-xs text-[#d03b3b]">Not reviewed in the last ${S3.REVIEW_DUE_DAYS} days — escalating.</p>
+        <ol class="mt-3 space-y-2 text-sm">
+          ${chain.map((step, i) => `
+            <li class="flex items-center gap-2">
+              <span class="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-slate-100 text-xs font-medium text-slate-600">${i + 1}</span>
+              <span class="text-slate-700"><span class="font-medium text-slate-900">${step.role}:</span> ${step.name}</span>
+            </li>`).join('')}
+        </ol>` : `
+        <h2 class="text-sm font-medium text-slate-900">Escalation chain</h2>
+        <p class="mt-1 text-xs text-[#0ca30c]">Reviewed within the last ${S3.REVIEW_DUE_DAYS} days — no escalation needed.</p>
+        <p class="mt-3 text-xs text-slate-500">Escalates to ${chain[1].name} (Senior Manager) → ${chain[2].name} (Director) → ${chain[3].name} (VP) → ${chain[4].name} (CEO) if a monthly review is missed.</p>`;
+  }
+
+  const byType = {};
+  datasets.forEach((d) => { byType[d.type] = (byType[d.type] || 0) + d.spend; });
+  const typeColors = [S3.palette.categorical.blue, S3.palette.categorical.aqua, S3.palette.categorical.yellow, S3.palette.categorical.violet];
+
+  const ctx = document.getElementById('employeeTypeChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(byType),
+        datasets: [{
+          data: Object.values(byType),
+          backgroundColor: Object.keys(byType).map((_, i) => typeColors[i % typeColors.length]),
+          borderColor: S3.palette.chrome.surface,
+          borderWidth: 2,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { color: S3.palette.chrome.textSecondary, usePointStyle: true } },
+          tooltip: { callbacks: { label: (item) => `${item.label}: ${S3.fmtUSD(item.parsed)}` } },
+        },
+      },
+    });
+  }
+};
+
+S3.initDatasetApproval = () => {
+  S3.configureChartDefaults();
+  const datasetId = S3.qs('id') || 'd1';
+  const dataset = S3.getDataset(datasetId);
+  if (!dataset) return;
+  const employee = S3.getEmployee(dataset.employeeId);
+  const manager = employee ? S3.getManager(employee.managerId) : null;
+
+  const backLink = document.getElementById('backLink');
+  if (backLink) backLink.href = employee ? `#employee?id=${employee.id}` : '#index';
+
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  setText('datasetName', dataset.name);
+  setText('datasetPath', dataset.s3Path);
+  const ownerEl = document.getElementById('datasetOwner');
+  if (ownerEl) ownerEl.innerHTML = employee ? `<span class="inline-flex items-center gap-1.5 align-middle">${S3.avatarHtml(employee, 18)}${employee.name}</span>` : '—';
+  setText('datasetManager', manager ? manager.name : '—');
+  setText('datasetEnvironment', dataset.environment);
+  setText('datasetSpend', S3.fmtUSD(dataset.spend));
+  setText('datasetSize', S3.fmtTB(dataset.sizeTb));
+  setText('datasetLastAccessed', S3.fmtDaysAgo(dataset.lastAccessedDays));
+  setText('datasetCurrentRetention', dataset.currentRetentionDays + ' days');
+  setText('datasetSuggestedRetention', dataset.suggestedRetentionDays + ' days');
+  setText('datasetForecast', dataset.forecastSpend != null ? S3.fmtUSD(dataset.forecastSpend) + '/mo' : 'Not forecasted');
+
+  const retentionInput = document.getElementById('newRetentionInput');
+  if (retentionInput) retentionInput.value = dataset.suggestedRetentionDays;
+
+  const insight = S3.datasetInsight(dataset);
+  const banner = document.getElementById('datasetInsightBanner');
+  if (banner) {
+    const toneClasses = {
+      critical: 'border-[#d03b3b]/30 bg-[#d03b3b]/5 text-[#d03b3b]',
+      warning: 'border-[#fab219]/40 bg-[#fab219]/10 text-[#a15c00]',
+      good: 'border-[#0ca30c]/30 bg-[#0ca30c]/5 text-[#0ca30c]',
+      neutral: 'border-slate-200 bg-slate-50 text-slate-600',
+    };
+    banner.className = `rounded-lg border p-4 text-sm ${toneClasses[insight.tone] || toneClasses.neutral}`;
+    banner.innerHTML = `<span class="font-medium">${insight.label}:</span> ${insight.detail}`;
+  }
+
+  const notesList = document.getElementById('datasetNotesList');
+  if (notesList) {
+    const notes = dataset.reviewNotes || [];
+    notesList.innerHTML = notes.length
+      ? notes.map((n) => `<p class="text-sm text-slate-600"><span class="font-medium text-slate-800">${n.author}</span> <span class="text-xs text-slate-400">(${n.date})</span>: ${n.note}</p>`).join('')
+      : '<p class="text-sm text-slate-500">No review notes yet — add one from the employee\'s dataset page.</p>';
+  }
+
+  const agg = S3.data.partitionAggregates[datasetId];
+  const chartSection = document.getElementById('partitionChartSection');
+  if (agg && chartSection) {
+    setText('unusedFraction', Math.round(agg.unusedFraction * 100) + '%');
+    setText('candidateDeletionSize', S3.fmtTB(agg.candidateDeletionSizeTb));
+    const ctx = document.getElementById('partitionAgeChart');
+    if (ctx) {
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: agg.bins.map((b) => b.range),
+          datasets: [{
+            label: 'Size (TB)',
+            data: agg.bins.map((b) => b.sizeTb),
+            backgroundColor: agg.bins.map((_, i) => (i === agg.bins.length - 1 ? S3.palette.status.critical : S3.palette.categorical.blue)),
+            borderRadius: 4,
+            maxBarThickness: 24,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (item) => S3.fmtTB(item.parsed.y) } },
+          },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'Size (TB)', color: S3.palette.chrome.textSecondary }, grid: { color: S3.palette.chrome.gridline } },
+            x: { grid: { display: false } },
+          },
+        },
+      });
+    }
+  } else if (chartSection) {
+    chartSection.classList.add('hidden');
+  }
+
+  const requests = S3.getApprovalsForDataset(datasetId);
+  const reqBody = document.getElementById('datasetRequestsBody');
+  if (reqBody) {
+    reqBody.innerHTML = requests.length
+      ? requests.map((r) => `
+        <tr class="border-t border-slate-100">
+          <td class="px-4 py-2 text-sm text-slate-700">${r.proposedChange}</td>
+          <td class="px-4 py-2 text-sm text-slate-600 tabular-nums">${S3.fmtUSD(r.estimatedSavings)}/mo</td>
+          <td class="px-4 py-2 text-sm text-slate-500">${r.createdAt}</td>
+          <td class="px-4 py-2">${S3.approvalStatusPill(r.status)}</td>
+        </tr>`).join('')
+      : `<tr><td class="px-4 py-2 text-sm text-slate-500" colspan="4">No prior requests for this dataset.</td></tr>`;
+  }
+
+  const form = document.getElementById('approvalForm');
+  if (form) {
+    form.addEventListener('submit', (evt) => {
+      evt.preventDefault();
+      const banner = document.getElementById('approvalBanner');
+      if (banner) {
+        banner.textContent = 'Decision recorded (prototype only — not persisted).';
+        banner.classList.remove('hidden');
+      }
+    });
+  }
+
+  if (S3.qs('section') === 'approval') {
+    document.getElementById('approval')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+};
+
+S3.initBudgetConfig = () => {
+  S3.configureChartDefaults();
+  const managers = S3.data.managers;
+
+  const tbody = document.getElementById('budgetTableBody');
+  if (tbody) {
+    tbody.innerHTML = managers.map((m) => {
+      const { delta, over } = S3.overUnder(m.spend, m.budget);
+      const deltaLabel = (delta > 0 ? '+' : '') + S3.fmtUSD(delta);
+      return `
+        <tr class="border-t border-slate-100" data-manager-id="${m.id}">
+          <td class="px-4 py-3 text-sm font-medium text-slate-900">
+            <span class="flex items-center gap-2">${S3.avatarHtml(m, 24)}${m.name}</span>
+          </td>
+          <td class="px-4 py-3 text-sm text-slate-600">${m.team}</td>
+          <td class="px-4 py-3 text-sm text-slate-900 tabular-nums">${S3.fmtUSD(m.spend)}</td>
+          <td class="px-4 py-3">
+            <input type="number" step="1000" value="${m.budget}" data-budget-input="${m.id}"
+              class="w-32 rounded-md border border-slate-300 px-2 py-1 text-sm tabular-nums focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+          </td>
+          <td class="px-4 py-3 text-sm tabular-nums" data-delta-cell="${m.id}" style="color:${over ? '#d03b3b' : '#0ca30c'}">${deltaLabel}</td>
+          <td class="px-4 py-3" data-status-cell="${m.id}">${S3.budgetStatusPill(m.spend, m.budget)}</td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('input[data-budget-input]').forEach((input) => {
+      input.addEventListener('input', () => {
+        const id = input.getAttribute('data-budget-input');
+        const manager = S3.getManager(id);
+        const newBudget = Number(input.value) || 0;
+        const { delta, over } = S3.overUnder(manager.spend, newBudget);
+        const deltaCell = tbody.querySelector(`[data-delta-cell="${id}"]`);
+        const statusCell = tbody.querySelector(`[data-status-cell="${id}"]`);
+        if (deltaCell) {
+          deltaCell.textContent = (delta > 0 ? '+' : '') + S3.fmtUSD(delta);
+          deltaCell.style.color = over ? '#d03b3b' : '#0ca30c';
+        }
+        if (statusCell) statusCell.innerHTML = S3.budgetStatusPill(manager.spend, newBudget);
+        renderBudgetChart();
+      });
+    });
+  }
+
+  const saveBtn = document.getElementById('saveBudgetsBtn');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      document.querySelectorAll('input[data-budget-input]').forEach((input) => {
+        const id = input.getAttribute('data-budget-input');
+        const manager = S3.getManager(id);
+        if (manager) manager.budget = Number(input.value) || manager.budget;
+      });
+      const banner = document.getElementById('budgetSavedBanner');
+      if (banner) {
+        banner.classList.remove('hidden');
+        setTimeout(() => banner.classList.add('hidden'), 2500);
+      }
+    });
+  }
+
+  let budgetChart;
+  function renderBudgetChart() {
+    const ctx = document.getElementById('budgetChart');
+    if (!ctx) return;
+    const currentBudgets = managers.map((m) => {
+      const input = document.querySelector(`input[data-budget-input="${m.id}"]`);
+      return input ? Number(input.value) || 0 : m.budget;
+    });
+    if (budgetChart) {
+      budgetChart.data.datasets[1].data = currentBudgets;
+      budgetChart.update();
+      return;
+    }
+    budgetChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: managers.map((m) => m.name),
+        datasets: [
+          { label: 'Spend', data: managers.map((m) => m.spend), backgroundColor: S3.palette.categorical.blue, borderRadius: 4, maxBarThickness: 24 },
+          { label: 'Budget', data: currentBudgets, backgroundColor: S3.palette.categorical.aqua, borderRadius: 4, maxBarThickness: 24 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: S3.palette.chrome.textSecondary, usePointStyle: true } },
+          tooltip: { callbacks: { label: (item) => `${item.dataset.label}: ${S3.fmtUSD(item.parsed.y)}` } },
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: S3.currencyTicks, grid: { color: S3.palette.chrome.gridline } },
+          x: { grid: { display: false } },
+        },
+      },
+    });
+  }
+  renderBudgetChart();
+};
+
+S3.initApprovalsQueue = () => {
+  const employeesById = Object.fromEntries(S3.data.employees.map((e) => [e.id, e]));
+  const datasetsById = Object.fromEntries(S3.data.datasets.map((d) => [d.id, d]));
+
+  const typeLabel = (t) => (t === 'deletion' ? 'Partition deletion' : 'Retention change');
+
+  const renderRows = () => {
+    const statusFilter = document.getElementById('statusFilter')?.value || 'all';
+    const typeFilter = document.getElementById('typeFilter')?.value || 'all';
+    const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
+
+    const rows = S3.data.approvals.filter((r) => {
+      if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+      if (typeFilter !== 'all' && r.type !== typeFilter) return false;
+      const dataset = datasetsById[r.datasetId];
+      const employee = employeesById[r.employeeId];
+      const haystack = `${dataset?.name || ''} ${employee?.name || ''}`.toLowerCase();
+      if (search && !haystack.includes(search)) return false;
+      return true;
+    });
+
+    const tbody = document.getElementById('approvalsTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = rows.length ? rows.map((r) => {
+      const dataset = datasetsById[r.datasetId];
+      const employee = employeesById[r.employeeId];
+      const isPending = r.status === 'pending';
+      return `
+        <tr class="border-t border-slate-100" data-approval-id="${r.id}">
+          <td class="px-4 py-3 text-sm font-medium text-slate-900">
+            <a href="#dataset?id=${r.datasetId}" class="hover:text-sky-700">${dataset ? dataset.name : r.datasetId}</a>
+          </td>
+          <td class="px-4 py-3 text-sm text-slate-600">
+            ${employee ? `<span class="flex items-center gap-2">${S3.avatarHtml(employee, 22)}${employee.name}</span>` : '—'}
+          </td>
+          <td class="px-4 py-3 text-sm text-slate-600">${typeLabel(r.type)}</td>
+          <td class="px-4 py-3 text-sm text-slate-700">${r.proposedChange}</td>
+          <td class="px-4 py-3 text-sm text-slate-900 tabular-nums">${S3.fmtUSD(r.estimatedSavings)}/mo</td>
+          <td class="px-4 py-3 text-sm text-slate-500">${r.createdAt}</td>
+          <td class="px-4 py-3">${S3.approvalStatusPill(r.status)}</td>
+          <td class="px-4 py-3 text-sm whitespace-nowrap">
+            ${isPending ? `
+              <button data-action="approve" data-id="${r.id}" class="rounded-md bg-[#0ca30c] px-2.5 py-1 text-xs font-medium text-white hover:opacity-90">Approve</button>
+              <button data-action="reject" data-id="${r.id}" class="ml-2 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">Reject</button>
+            ` : `<span class="text-xs text-slate-400">No action</span>`}
+          </td>
+        </tr>`;
+    }).join('') : `<tr><td class="px-4 py-6 text-sm text-slate-500 text-center" colspan="8">No approval requests match these filters.</td></tr>`;
+
+    tbody.querySelectorAll('button[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const approval = S3.getApproval(btn.getAttribute('data-id'));
+        if (!approval) return;
+        approval.status = btn.getAttribute('data-action') === 'approve' ? 'approved' : 'rejected';
+        renderRows();
+      });
+    });
+  };
+
+  ['statusFilter', 'typeFilter'].forEach((id) => document.getElementById(id)?.addEventListener('change', renderRows));
+  document.getElementById('searchInput')?.addEventListener('input', renderRows);
+
+  renderRows();
+};
+
+// ---------------------------------------------------------------------------
+// Page templates (static markup per route; init functions above fill them in)
+// ---------------------------------------------------------------------------
+S3.templates = {};
+
+S3.templates.index = () => `
+  <section class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-900">Org S3 Overview</h1>
+      <p class="mt-1 text-sm text-slate-600">
+        Track S3 spend, budgets, and cleanup opportunities across managers.
+      </p>
+    </div>
+    <div class="flex gap-3">
+      <select class="rounded-md border border-slate-300 px-3 py-1 text-sm">
+        <option>This month</option>
+        <option>Last month</option>
+        <option>Last 3 months</option>
+      </select>
+      <select class="rounded-md border border-slate-300 px-3 py-1 text-sm">
+        <option>All environments</option>
+        <option>Prod</option>
+        <option>Staging</option>
+        <option>Dev</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Total S3 spend (this month)</p>
+      <p id="kpiTotalSpend" class="mt-2 text-3xl font-semibold tabular-nums text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Managers over budget</p>
+      <p id="kpiOverBudget" class="mt-2 text-3xl font-semibold tabular-nums text-[#d03b3b]">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Potential monthly savings</p>
+      <p id="kpiSavings" class="mt-2 text-3xl font-semibold tabular-nums text-[#0ca30c]">—</p>
+    </div>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+    <h2 class="text-sm font-medium text-slate-900">S3 spend over time</h2>
+    <div class="mt-3" style="height: 260px">
+      <canvas id="orgSpendChart"></canvas>
+    </div>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-200">
+      <h2 class="text-sm font-medium text-slate-900">Spend by manager</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full">
+        <thead class="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-2">Manager</th>
+            <th class="px-4 py-2">Team</th>
+            <th class="px-4 py-2">S3 spend</th>
+            <th class="px-4 py-2">Budget</th>
+            <th class="px-4 py-2">Over / under</th>
+            <th class="px-4 py-2">Status</th>
+            <th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody id="managerTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+`;
+
+S3.templates.manager = () => `
+  <section>
+    <a href="#index" class="text-sm text-sky-700 hover:text-sky-900">&larr; Org overview</a>
+    <div class="mt-2 flex items-center justify-between">
+      <div>
+        <h1 id="managerName" class="text-2xl font-semibold text-slate-900">—</h1>
+        <p id="managerTeam" class="mt-1 text-sm text-slate-600">—</p>
+      </div>
+      <div id="kpiTeamStatus"></div>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Team S3 spend</p>
+      <p id="kpiTeamSpend" class="mt-2 text-3xl font-semibold tabular-nums text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Team budget</p>
+      <p id="kpiTeamBudget" class="mt-2 text-3xl font-semibold tabular-nums text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Potential savings</p>
+      <p id="kpiTeamSavings" class="mt-2 text-3xl font-semibold tabular-nums text-[#0ca30c]">—</p>
+    </div>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+    <h2 class="text-sm font-medium text-slate-900">Spend by employee</h2>
+    <div class="mt-3" style="height: 260px">
+      <canvas id="managerEmployeesChart"></canvas>
+    </div>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-200">
+      <h2 class="text-sm font-medium text-slate-900">Team members</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full">
+        <thead class="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-2">Employee</th>
+            <th class="px-4 py-2">Team</th>
+            <th class="px-4 py-2">S3 spend</th>
+            <th class="px-4 py-2">Budget</th>
+            <th class="px-4 py-2">Over / under</th>
+            <th class="px-4 py-2">Status</th>
+            <th class="px-4 py-2">Last reviewed</th>
+            <th class="px-4 py-2">Review status</th>
+            <th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody id="employeeTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+`;
+
+S3.templates.employee = () => `
+  <section>
+    <a id="backLink" href="#manager" class="text-sm text-sky-700 hover:text-sky-900">&larr; Team overview</a>
+    <div class="mt-2 flex items-center justify-between">
+      <div>
+        <h1 id="employeeName" class="text-2xl font-semibold text-slate-900">—</h1>
+        <p class="mt-1 text-sm text-slate-600">
+          <span id="employeeTeam">—</span> &middot; reports to <span id="employeeManager">—</span>
+        </p>
+      </div>
+      <div id="kpiEmployeeStatus"></div>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">S3 spend</p>
+      <p id="kpiEmployeeSpend" class="mt-2 text-3xl font-semibold tabular-nums text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Budget</p>
+      <p id="kpiEmployeeBudget" class="mt-2 text-3xl font-semibold tabular-nums text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Last monthly review</p>
+      <p id="kpiLastReviewed" class="mt-2 text-lg font-semibold text-slate-900">—</p>
+      <p id="kpiReviewStatus" class="mt-1"></p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Filters</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <select class="rounded-md border border-slate-300 px-2 py-1 text-xs">
+          <option>This month</option>
+          <option>Last month</option>
+          <option>Last 3 months</option>
+        </select>
+        <select class="rounded-md border border-slate-300 px-2 py-1 text-xs">
+          <option>All types</option>
+          <option>Analytics</option>
+          <option>Backups</option>
+          <option>Raw logs</option>
+        </select>
+        <select class="rounded-md border border-slate-300 px-2 py-1 text-xs">
+          <option>All environments</option>
+          <option>Prod</option>
+          <option>Staging</option>
+          <option>Dev</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+    <h2 class="text-sm font-medium text-slate-900">Spend by dataset type</h2>
+    <div class="mt-3" style="height: 260px">
+      <canvas id="employeeTypeChart"></canvas>
+    </div>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-200">
+      <h2 class="text-sm font-medium text-slate-900">Datasets</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full">
+        <thead class="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-2">Dataset</th>
+            <th class="px-4 py-2">Type</th>
+            <th class="px-4 py-2">Monthly spend</th>
+            <th class="px-4 py-2">Size</th>
+            <th class="px-4 py-2">Last accessed</th>
+            <th class="px-4 py-2">Retention</th>
+            <th class="px-4 py-2">Suggested action</th>
+            <th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody id="datasetTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+    <div class="lg:col-span-2 rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <h2 class="text-sm font-medium text-slate-900">Forecast review</h2>
+      <p class="mt-1 text-xs text-slate-500">Datasets with a submitted forecast — check actual spend against it and log review notes for the team.</p>
+      <div id="forecastNotesList" class="mt-3 space-y-3"></div>
+    </div>
+    <div id="escalationCard" class="rounded-lg bg-white shadow-sm border border-slate-200 p-4"></div>
+  </section>
+`;
+
+S3.templates.dataset = () => `
+  <section>
+    <a id="backLink" href="#index" class="text-sm text-sky-700 hover:text-sky-900">&larr; Employee datasets</a>
+    <div class="mt-2">
+      <h1 id="datasetName" class="text-2xl font-semibold text-slate-900">—</h1>
+      <p id="datasetPath" class="mt-1 font-mono text-sm text-slate-500">—</p>
+      <p class="mt-1 text-sm text-slate-600">
+        Owner <span id="datasetOwner" class="font-medium text-slate-800">—</span> &middot;
+        Manager <span id="datasetManager" class="font-medium text-slate-800">—</span> &middot;
+        Environment <span id="datasetEnvironment" class="font-medium text-slate-800">—</span>
+      </p>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Monthly spend</p>
+      <p id="datasetSpend" class="mt-2 text-2xl font-semibold tabular-nums text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Forecast</p>
+      <p id="datasetForecast" class="mt-2 text-2xl font-semibold tabular-nums text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Size</p>
+      <p id="datasetSize" class="mt-2 text-2xl font-semibold tabular-nums text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Last accessed</p>
+      <p id="datasetLastAccessed" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Current retention</p>
+      <p id="datasetCurrentRetention" class="mt-2 text-2xl font-semibold tabular-nums text-slate-900">—</p>
+    </div>
+    <div class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+      <p class="text-sm text-slate-600">Suggested retention</p>
+      <p id="datasetSuggestedRetention" class="mt-2 text-2xl font-semibold tabular-nums text-[#a15c00]">—</p>
+    </div>
+  </section>
+
+  <section id="datasetInsightBanner" class="rounded-lg border p-4 text-sm"></section>
+
+  <section id="datasetNotesSection" class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+    <h2 class="text-sm font-medium text-slate-900">Review notes</h2>
+    <div id="datasetNotesList" class="mt-3 space-y-1"></div>
+  </section>
+
+  <section id="partitionChartSection" class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-medium text-slate-900">Partitions by last access</h2>
+      <p class="text-sm text-slate-600">
+        <span id="unusedFraction" class="font-medium text-slate-800">—</span> unused &middot;
+        <span id="candidateDeletionSize" class="font-medium text-slate-800">—</span> deletion candidate
+      </p>
+    </div>
+    <div class="mt-3" style="height: 260px">
+      <canvas id="partitionAgeChart"></canvas>
+    </div>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-200">
+      <h2 class="text-sm font-medium text-slate-900">Prior approval requests</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full">
+        <thead class="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-2">Proposed change</th>
+            <th class="px-4 py-2">Est. savings</th>
+            <th class="px-4 py-2">Requested</th>
+            <th class="px-4 py-2">Status</th>
+          </tr>
+        </thead>
+        <tbody id="datasetRequestsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="approval" class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+    <h2 class="text-sm font-medium text-slate-900">Manager approval</h2>
+    <p class="mt-1 text-sm text-slate-600">Approve cleanup of unused partitions and/or tighten the retention policy for this dataset.</p>
+
+    <div id="approvalBanner" class="mt-3 hidden rounded-md bg-[#0ca30c]/10 px-3 py-2 text-sm text-[#0ca30c]"></div>
+
+    <form id="approvalForm" class="mt-4 space-y-4">
+      <div class="space-y-2">
+        <label class="flex items-start gap-2 text-sm text-slate-700">
+          <input type="checkbox" class="mt-0.5 rounded border-slate-300" checked />
+          Approve deletion of unused partitions (180d+, see chart above)
+        </label>
+        <label class="flex items-start gap-2 text-sm text-slate-700">
+          <input type="checkbox" class="mt-0.5 rounded border-slate-300" checked />
+          Approve retention policy change
+        </label>
+      </div>
+
+      <div class="max-w-xs">
+        <label class="block text-sm text-slate-700">New retention (days)</label>
+        <input id="newRetentionInput" type="number" min="1"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm tabular-nums focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+      </div>
+
+      <div>
+        <label class="block text-sm text-slate-700">Comment</label>
+        <textarea rows="3" placeholder="Optional context for this decision"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"></textarea>
+      </div>
+
+      <div class="flex gap-3">
+        <button type="submit" class="rounded-md bg-[#0ca30c] px-4 py-2 text-sm font-medium text-white hover:opacity-90">Approve</button>
+        <button type="button" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Reject</button>
+      </div>
+    </form>
+  </section>
+`;
+
+S3.templates.budget = () => `
+  <section class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-900">Budgets</h1>
+      <p class="mt-1 text-sm text-slate-600">Configure S3 budgets by manager and track overages.</p>
+    </div>
+    <select class="rounded-md border border-slate-300 px-3 py-1 text-sm">
+      <option>By manager</option>
+      <option>By employee</option>
+    </select>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+    <h2 class="text-sm font-medium text-slate-900">Spend vs budget by manager</h2>
+    <div class="mt-3" style="height: 260px">
+      <canvas id="budgetChart"></canvas>
+    </div>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 overflow-hidden">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+      <h2 class="text-sm font-medium text-slate-900">Manager budgets</h2>
+      <div class="flex items-center gap-3">
+        <span id="budgetSavedBanner" class="hidden text-sm text-[#0ca30c]">Budgets saved (prototype only — not persisted).</span>
+        <button id="saveBudgetsBtn" class="rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700">Save changes</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full">
+        <thead class="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-2">Manager</th>
+            <th class="px-4 py-2">Team</th>
+            <th class="px-4 py-2">S3 spend</th>
+            <th class="px-4 py-2">Budget</th>
+            <th class="px-4 py-2">Over / under</th>
+            <th class="px-4 py-2">Status</th>
+          </tr>
+        </thead>
+        <tbody id="budgetTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+`;
+
+S3.templates.approvals = () => `
+  <section>
+    <h1 class="text-2xl font-semibold text-slate-900">Approvals queue</h1>
+    <p class="mt-1 text-sm text-slate-600">Review and act on pending cleanup and retention requests.</p>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 p-4">
+    <div class="flex flex-wrap items-center gap-3">
+      <select id="statusFilter" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+        <option value="all">All statuses</option>
+        <option value="pending">Pending</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+      </select>
+      <select id="typeFilter" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+        <option value="all">All request types</option>
+        <option value="deletion">Partition deletion</option>
+        <option value="retention_change">Retention change</option>
+      </select>
+      <input id="searchInput" type="text" placeholder="Search dataset or employee…"
+        class="ml-auto w-64 rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+    </div>
+  </section>
+
+  <section class="rounded-lg bg-white shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-full">
+        <thead class="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-2">Dataset</th>
+            <th class="px-4 py-2">Employee</th>
+            <th class="px-4 py-2">Type</th>
+            <th class="px-4 py-2">Proposed change</th>
+            <th class="px-4 py-2">Est. savings</th>
+            <th class="px-4 py-2">Requested</th>
+            <th class="px-4 py-2">Status</th>
+            <th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody id="approvalsTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+`;
+
+// ---------------------------------------------------------------------------
+// Router — hash-based, no server config needed (works from a plain file:// open too)
+// ---------------------------------------------------------------------------
+S3.routes = {
+  index: { render: S3.templates.index, init: S3.initOrgOverview, nav: 'overview' },
+  manager: { render: S3.templates.manager, init: S3.initManagerDetail, nav: '' },
+  employee: { render: S3.templates.employee, init: S3.initEmployeeDatasets, nav: '' },
+  dataset: { render: S3.templates.dataset, init: S3.initDatasetApproval, nav: '' },
+  budget: { render: S3.templates.budget, init: S3.initBudgetConfig, nav: 'budgets' },
+  approvals: { render: S3.templates.approvals, init: S3.initApprovalsQueue, nav: 'approvals' },
+};
+
+S3.router = () => {
+  const { route } = S3.parseHash();
+  const page = S3.routes[route] || S3.routes.index;
+  const app = document.getElementById('app');
+  if (!app) return;
+  app.innerHTML = page.render();
+  S3.renderHeader(page.nav);
+  page.init();
+  window.scrollTo({ top: 0 });
+};
+
+S3.startApp = () => {
+  window.addEventListener('hashchange', S3.router);
+  if (!window.location.hash) {
+    window.location.hash = '#index'; // triggers the hashchange listener above
+  } else {
+    S3.router();
+  }
+};
+    </script>
+    <script>S3.startApp();</script>
+  </body>
+</html>
