@@ -1,0 +1,14 @@
+/** Whole US dollars with thousands separators: 12345.6 → "$12,346"; negatives keep their sign. */
+export const usd = (n: number) => `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
+
+/** A signed difference: +$1,200 or -$300. */
+export const signedUsd = (n: number) => (n > 0 ? `+${usd(n)}` : usd(n));
+
+/** Terabytes with at most one decimal: 42.14 → "42.1 TB". */
+export const tb = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })} TB`;
+
+/** "Today" for 0 or 1 days, otherwise "N days ago". */
+export const daysAgo = (n: number) => (n <= 1 ? "Today" : `${n} days ago`);
+
+/** A whole percentage: 0.415 → "42%". */
+export const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
