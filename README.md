@@ -1,6 +1,6 @@
 # S3 Cost Governance
 
-[![check](https://github.com/mprathirao-stack/s3CostManager/actions/workflows/check.yml/badge.svg)](https://github.com/mprathirao-stack/s3CostManager/actions/workflows/check.yml)
+[![check](https://github.com/mprathirao-stack/s3-cost-governance/actions/workflows/check.yml/badge.svg)](https://github.com/mprathirao-stack/s3-cost-governance/actions/workflows/check.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
@@ -76,7 +76,7 @@ zod · Cloudflare Workers · Bun · Biome · Playwright and axe
 Needs [Bun](https://bun.sh) and [Node.js](https://nodejs.org) (the Cloudflare CLI runs on it).
 
 ```bash
-git clone https://github.com/mprathirao-stack/s3CostManager && cd s3CostManager
+git clone https://github.com/mprathirao-stack/s3-cost-governance && cd s3-cost-governance
 bun install && bun add -g cf
 cp .dev.vars.example .dev.vars
 bun run dev            # open http://localhost:3000
