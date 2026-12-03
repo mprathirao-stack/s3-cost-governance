@@ -1,5 +1,6 @@
 {
 	"name": "s3-cost-governance",
+	"license": "MIT",
 	"private": true,
 	"type": "module",
 	"imports": {

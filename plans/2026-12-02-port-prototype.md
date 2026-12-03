@@ -25,7 +25,7 @@ Not now: deploying, a database, sign-in, real AWS data.
        approves a request and edits a budget.
 6. [x] **Design pass.** Mobbin/Refero references for the dashboard, tables and approval flow;
        light and dark; axe checks green in the browser tests. — done when: `bun run test:e2e` passes.
-7. [ ] **Docs and ship.** README for recruiters (screenshot, why, decisions, run in 60 seconds),
+7. [x] **Docs and ship.** README for recruiters (screenshot, why, decisions, run in 60 seconds),
        `docs/` (one-pager, decision log, roadmap, résumé bullet), MIT licence; push. — done when: the
        check passes and CI is green on GitHub.
 

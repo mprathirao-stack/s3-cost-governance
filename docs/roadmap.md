@@ -1,0 +1,17 @@
+# Roadmap
+
+| Milestone            | What                                                                                                            | Status                |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------- |
+| M1. Prototype        | Single-file HTML mock of the six screens                                                                        | Done (in git history) |
+| M2. Rebuild          | Data model, rules with tests, six screens, browser and accessibility tests, docs                                | Done                  |
+| M3. Real data        | Import AWS Cost and Usage Report and S3 Storage Lens exports (CSV); report rejected rows                        | Next                  |
+| M4. Save and sign in | Save decisions, budgets and notes in a database (Cloudflare D1); manager and owner roles, checked on the server | Planned               |
+| M5. Reminders        | Scheduled reminders and escalation emails for overdue reviews                                                   | Planned               |
+| M6. Hosted demo      | Deploy to Cloudflare Workers with the synthetic data                                                            | Planned               |
+
+## What I'd do differently
+
+- Start from the data model and the rules, not the screens. The prototype's mismatched totals came
+  from designing pages first.
+- Agree the policy thresholds with finance before building the flags; they decide what "needs
+  attention" means.
