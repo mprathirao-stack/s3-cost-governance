@@ -11,6 +11,7 @@ import { DemoProvider } from "#/components/app/demo";
 import { DemoNotice } from "#/components/app/demo-notice";
 import { NotFound } from "#/components/site/not-found";
 import { SiteHeader } from "#/components/site-header";
+import { SITE_DESCRIPTION, SITE_IMAGE_ALT, SITE_NAME, SITE_URL } from "#/lib/site";
 import { themeScript } from "#/lib/theme";
 import { getPortfolio } from "#/server/portfolio";
 import appCss from "../styles.css?url";
@@ -20,9 +21,25 @@ export const Route = createRootRoute({
 		meta: [
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
-			{ title: "S3 Cost Governance" },
+			{ title: SITE_NAME },
+			{ name: "description", content: SITE_DESCRIPTION },
+			{ name: "theme-color", content: "#007e46" },
+			{ property: "og:type", content: "website" },
+			{ property: "og:site_name", content: SITE_NAME },
+			{ property: "og:title", content: SITE_NAME },
+			{ property: "og:description", content: SITE_DESCRIPTION },
+			{ property: "og:url", content: SITE_URL },
+			{ property: "og:image", content: `${SITE_URL}/social-preview.png` },
+			{ property: "og:image:width", content: "1280" },
+			{ property: "og:image:height", content: "640" },
+			{ property: "og:image:alt", content: SITE_IMAGE_ALT },
+			{ name: "twitter:card", content: "summary_large_image" },
 		],
-		links: [{ rel: "stylesheet", href: appCss }],
+		links: [
+			{ rel: "stylesheet", href: appCss },
+			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+		],
 	}),
 	// The synthetic portfolio is small: load it once on the server, every page reads it from the demo store.
 	loader: () => getPortfolio(),
