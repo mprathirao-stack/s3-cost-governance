@@ -16,6 +16,7 @@ import {
 	proposeRetentionChange,
 	spendByType,
 	spendTrend,
+	teamSpendReport,
 } from "./rules";
 import { portfolio } from "./seed";
 
@@ -276,5 +277,33 @@ describe("proposeRetentionChange", () => {
 	it("refuses a second pending retention change for the same dataset", () => {
 		// d3 already has a pending retention change (ar1)
 		expect(() => proposeRetentionChange(p, p.approvals, "d3", 60)).toThrow("already waiting");
+	});
+});
+
+describe("teamSpendReport", () => {
+	const report = teamSpendReport(p);
+
+	it("has one row per team, with spend rolled up the same way as the pages", () => {
+		expect(report).toHaveLength(p.managers.length);
+		for (const row of report) {
+			const m = p.managers.find((x) => x.team === row.team);
+			expect(m).toBeDefined();
+			expect(row.spend).toBe(managerSpend(p, m?.id ?? ""));
+		}
+	});
+
+	it("lists the team furthest over budget first", () => {
+		const gaps = report.map((r) => r.spend - r.budget);
+		expect(gaps).toEqual([...gaps].sort((a, b) => b - a));
+	});
+
+	it("says over budget only when spend is above budget, and by how much", () => {
+		for (const row of report) {
+			expect(row.status).toBe(row.spend > row.budget ? "over budget" : "within budget");
+			expect(row.overBy).toBe(Math.max(0, row.spend - row.budget));
+		}
+		expect(report.filter((r) => r.status === "over budget")).toHaveLength(
+			orgSummary(p, p.approvals).overBudgetTeams,
+		);
 	});
 });

@@ -14,6 +14,16 @@ test("the overview rolls spend up from the datasets", async ({ page }) => {
 	await expect(page.getByRole("link", { name: /^Open team/ })).toHaveCount(6);
 });
 
+test("the teams API serves the same spend the overview shows", async ({ request }) => {
+	const res = await request.get("/api/teams");
+	expect(res.ok()).toBe(true);
+	const teams = await res.json();
+	expect(teams).toHaveLength(6);
+	const spend = teams.reduce((total: number, t: { spend: number }) => total + t.spend, 0);
+	expect(spend).toBe(698056);
+	expect(teams[0].status).toBe("over budget");
+});
+
 test("overview → team → person shows an overdue review escalating", async ({ page }) => {
 	await open(page, "/");
 	await page.getByRole("link", { name: "Open team: Data Platform" }).click();

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApprovalsRouteImport } from './routes/approvals'
 import { Route as BudgetsRouteImport } from './routes/budgets'
 import { Route as HealthRouteImport } from './routes/health'
+import { Route as ApiTeamsRouteImport } from './routes/api.teams'
 import { Route as DatasetsDatasetIdRouteImport } from './routes/datasets.$datasetId'
 import { Route as PeopleEmployeeIdRouteImport } from './routes/people.$employeeId'
 import { Route as TeamsManagerIdRouteImport } from './routes/teams.$managerId'
@@ -37,6 +38,11 @@ const HealthRoute = HealthRouteImport.update({
   path: '/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTeamsRoute = ApiTeamsRouteImport.update({
+  id: '/api/teams',
+  path: '/api/teams',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DatasetsDatasetIdRoute = DatasetsDatasetIdRouteImport.update({
   id: '/datasets/$datasetId',
   path: '/datasets/$datasetId',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/approvals': typeof ApprovalsRoute
   '/budgets': typeof BudgetsRoute
   '/health': typeof HealthRoute
+  '/api/teams': typeof ApiTeamsRoute
   '/datasets/$datasetId': typeof DatasetsDatasetIdRoute
   '/people/$employeeId': typeof PeopleEmployeeIdRoute
   '/teams/$managerId': typeof TeamsManagerIdRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/approvals': typeof ApprovalsRoute
   '/budgets': typeof BudgetsRoute
   '/health': typeof HealthRoute
+  '/api/teams': typeof ApiTeamsRoute
   '/datasets/$datasetId': typeof DatasetsDatasetIdRoute
   '/people/$employeeId': typeof PeopleEmployeeIdRoute
   '/teams/$managerId': typeof TeamsManagerIdRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/approvals': typeof ApprovalsRoute
   '/budgets': typeof BudgetsRoute
   '/health': typeof HealthRoute
+  '/api/teams': typeof ApiTeamsRoute
   '/datasets/$datasetId': typeof DatasetsDatasetIdRoute
   '/people/$employeeId': typeof PeopleEmployeeIdRoute
   '/teams/$managerId': typeof TeamsManagerIdRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/budgets'
     | '/health'
+    | '/api/teams'
     | '/datasets/$datasetId'
     | '/people/$employeeId'
     | '/teams/$managerId'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/budgets'
     | '/health'
+    | '/api/teams'
     | '/datasets/$datasetId'
     | '/people/$employeeId'
     | '/teams/$managerId'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/budgets'
     | '/health'
+    | '/api/teams'
     | '/datasets/$datasetId'
     | '/people/$employeeId'
     | '/teams/$managerId'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   ApprovalsRoute: typeof ApprovalsRoute
   BudgetsRoute: typeof BudgetsRoute
   HealthRoute: typeof HealthRoute
+  ApiTeamsRoute: typeof ApiTeamsRoute
   DatasetsDatasetIdRoute: typeof DatasetsDatasetIdRoute
   PeopleEmployeeIdRoute: typeof PeopleEmployeeIdRoute
   TeamsManagerIdRoute: typeof TeamsManagerIdRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/teams': {
+      id: '/api/teams'
+      path: '/api/teams'
+      fullPath: '/api/teams'
+      preLoaderRoute: typeof ApiTeamsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/datasets/$datasetId': {
       id: '/datasets/$datasetId'
       path: '/datasets/$datasetId'
@@ -180,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApprovalsRoute: ApprovalsRoute,
   BudgetsRoute: BudgetsRoute,
   HealthRoute: HealthRoute,
+  ApiTeamsRoute: ApiTeamsRoute,
   DatasetsDatasetIdRoute: DatasetsDatasetIdRoute,
   PeopleEmployeeIdRoute: PeopleEmployeeIdRoute,
   TeamsManagerIdRoute: TeamsManagerIdRoute,
