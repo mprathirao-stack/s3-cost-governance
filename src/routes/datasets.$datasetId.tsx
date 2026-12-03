@@ -74,7 +74,7 @@ function DatasetPage() {
 				<p className="text-sm">{insight.detail}</p>
 			</div>
 
-			<div className="grid gap-5 lg:grid-cols-3">
+			<div className="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
 				<Panel title="Facts" className="lg:col-span-1">
 					<dl className="divide-y text-sm">
 						{facts.map(([label, value]) => (
@@ -104,7 +104,7 @@ function DatasetPage() {
 				</Panel>
 			</div>
 
-			<div className="grid gap-5 lg:grid-cols-2">
+			<div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
 				<Panel
 					title="Propose a retention change"
 					description={`Sends a request to ${manager.name}. Savings are an estimate: storage scales with the days kept.`}

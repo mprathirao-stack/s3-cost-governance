@@ -100,3 +100,14 @@ for (const colorScheme of ["light", "dark"] as const) {
 		});
 	}
 }
+
+for (const path of ["/", "/teams/m1", "/people/e1", "/datasets/d1", "/budgets", "/approvals"]) {
+	test(`on a phone, ${path} fits the screen with no sideways scrolling`, async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await open(page, path);
+		const sideways = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+		);
+		expect(sideways).toBe(0);
+	});
+}
