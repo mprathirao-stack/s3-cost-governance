@@ -179,6 +179,48 @@ export const decideApproval = (approvals: Approval[], id: string, decision: "app
 	return approvals.map((a) => (a.id === id ? { ...a, status: decision } : a));
 };
 
+/**
+ * A rough monthly saving from shorter retention: storage scales with how many days are kept, so
+ * keeping `newDays` of `currentRetentionDays` saves that share of spend. An estimate, shown as one.
+ */
+export const estimateRetentionSavings = (d: Dataset, newDays: number) =>
+	newDays >= d.currentRetentionDays ? 0 : Math.round(d.spend * (1 - newDays / d.currentRetentionDays));
+
+const nextApprovalId = (approvals: Approval[]) => {
+	const highest = Math.max(0, ...approvals.map((a) => Number(a.id.replace(/\D/g, "")) || 0));
+	return `ar${highest + 1}`;
+};
+
+/** An owner proposes shorter retention for a dataset: a new pending request for their manager. */
+export const proposeRetentionChange = (
+	p: Portfolio,
+	approvals: Approval[],
+	datasetId: string,
+	newDays: number,
+) => {
+	const d = getDataset(p, datasetId);
+	if (!Number.isInteger(newDays) || newDays < 1)
+		throw new Error("Retention must be a whole number of days, at least 1.");
+	if (newDays >= d.currentRetentionDays) {
+		throw new Error(`The new retention must be shorter than the current ${d.currentRetentionDays} days.`);
+	}
+	const waiting = approvals.some(
+		(a) => a.datasetId === datasetId && a.type === "retention_change" && a.status === "pending",
+	);
+	if (waiting) throw new Error(`A retention change for ${d.name} is already waiting for a decision.`);
+
+	const request: Approval = {
+		id: nextApprovalId(approvals),
+		datasetId,
+		type: "retention_change",
+		proposedChange: `Reduce retention from ${d.currentRetentionDays}d to ${newDays}d`,
+		estimatedSavings: estimateRetentionSavings(d, newDays),
+		status: "pending",
+		createdAt: p.asOf,
+	};
+	return [...approvals, request];
+};
+
 // --- org-level views ----------------------------------------------------------------------------
 
 export const orgSummary = (p: Portfolio, approvals: Approval[]) => ({

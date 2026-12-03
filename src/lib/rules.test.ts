@@ -7,11 +7,13 @@ import {
 	decideApproval,
 	employeeSpend,
 	escalationChain,
+	estimateRetentionSavings,
 	filterApprovals,
 	isReviewOverdue,
 	managerSpend,
 	orgSummary,
 	pendingSavings,
+	proposeRetentionChange,
 	spendByType,
 	spendTrend,
 } from "./rules";
@@ -224,5 +226,55 @@ describe("decideApproval", () => {
 
 	it("refuses an unknown request", () => {
 		expect(() => decideApproval(p.approvals, "ar999", "approved")).toThrow("ar999");
+	});
+});
+
+describe("estimateRetentionSavings", () => {
+	it("scales spend by the share of retention removed", () => {
+		// 365d → 90d keeps 90/365 of the data, so about 75% of $12,244 is saved
+		expect(estimateRetentionSavings(dataset("d3"), 90)).toBe(Math.round(12244 * (1 - 90 / 365)));
+	});
+
+	it("is zero when retention isn't shorter", () => {
+		expect(estimateRetentionSavings(dataset("d3"), 365)).toBe(0);
+		expect(estimateRetentionSavings(dataset("d3"), 400)).toBe(0);
+	});
+});
+
+describe("proposeRetentionChange", () => {
+	// d24 (Reese Coleman) has no requests yet
+	it("adds a pending request with an estimated saving", () => {
+		const next = proposeRetentionChange(p, p.approvals, "d24", 180);
+		const added = next.at(-1);
+		expect(next).toHaveLength(p.approvals.length + 1);
+		expect(added).toMatchObject({
+			datasetId: "d24",
+			type: "retention_change",
+			status: "pending",
+			createdAt: p.asOf,
+			proposedChange: "Reduce retention from 365d to 180d",
+			estimatedSavings: estimateRetentionSavings(dataset("d24"), 180),
+		});
+		expect(p.approvals.some((a) => a.datasetId === "d24")).toBe(false);
+	});
+
+	it("gives each new request its own id", () => {
+		const once = proposeRetentionChange(p, p.approvals, "d24", 180);
+		const twice = proposeRetentionChange(p, once, "d2", 365 - 30);
+		expect(new Set(twice.map((a) => a.id)).size).toBe(twice.length);
+	});
+
+	it("refuses a retention that isn't shorter", () => {
+		expect(() => proposeRetentionChange(p, p.approvals, "d24", 365)).toThrow("shorter");
+	});
+
+	it("refuses a retention below one day or not a whole number", () => {
+		expect(() => proposeRetentionChange(p, p.approvals, "d24", 0)).toThrow();
+		expect(() => proposeRetentionChange(p, p.approvals, "d24", 10.5)).toThrow();
+	});
+
+	it("refuses a second pending retention change for the same dataset", () => {
+		// d3 already has a pending retention change (ar1)
+		expect(() => proposeRetentionChange(p, p.approvals, "d3", 60)).toThrow("already waiting");
 	});
 });

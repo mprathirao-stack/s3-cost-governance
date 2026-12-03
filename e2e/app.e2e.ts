@@ -1,0 +1,102 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+/** Open a page and wait until React is running, so clicks and typing work. */
+const open = async (page: Page, path: string) => {
+	await page.goto(path);
+	await page.locator("html.hydrated").waitFor();
+};
+
+test("the overview rolls spend up from the datasets", async ({ page }) => {
+	await open(page, "/");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("S3 spend is $698,056 a month");
+	await expect(page.getByText("$88,056 over the combined team budgets")).toBeVisible();
+	await expect(page.getByRole("link", { name: /^Open team/ })).toHaveCount(6);
+});
+
+test("overview → team → person shows an overdue review escalating", async ({ page }) => {
+	await open(page, "/");
+	await page.getByRole("link", { name: "Open team: Data Platform" }).click();
+	await expect(page.getByRole("heading", { level: 1 })).toContainText("Jane Doe");
+
+	await page.getByRole("link", { name: "Datasets: Sam Patel" }).click();
+	await expect(page.getByRole("heading", { level: 1 })).toContainText("Sam Patel");
+	await expect(page.getByRole("heading", { name: "Review overdue: escalating" })).toBeVisible();
+	await expect(page.getByText("CEO:")).toBeVisible();
+});
+
+test("approving a request updates the queue and the pending count", async ({ page }) => {
+	await open(page, "/approvals?status=pending");
+	const nav = page.getByRole("navigation", { name: "Main" });
+	await expect(nav.getByRole("link", { name: /Approvals\s*5 pending/ })).toBeVisible();
+
+	await page.getByRole("button", { name: "Approve nightly-backups" }).click();
+	await expect(page.getByRole("button", { name: "Approve nightly-backups" })).toHaveCount(0);
+	await expect(nav.getByRole("link", { name: /Approvals\s*4 pending/ })).toBeVisible();
+	await expect(page.getByText("4 waiting for a decision")).toBeVisible();
+});
+
+test("an owner proposes shorter retention and it reaches the approvals queue", async ({ page }) => {
+	await open(page, "/datasets/d24");
+	const days = page.getByLabel("New retention (days)");
+	await days.fill("180");
+	await expect(page.getByText("estimated saving $6,082/mo")).toBeVisible();
+	await page.getByRole("button", { name: "Send for approval" }).click();
+
+	await page.getByRole("link", { name: "approvals queue" }).click();
+	await expect(page.getByRole("button", { name: "Approve campaign-perf-analytics" })).toBeVisible();
+});
+
+test("a proposal that isn't shorter is refused with a reason", async ({ page }) => {
+	await open(page, "/datasets/d24");
+	await page.getByLabel("New retention (days)").fill("365");
+	await page.getByRole("button", { name: "Send for approval" }).click();
+	await expect(page.getByRole("alert")).toContainText("must be shorter than the current 365 days");
+});
+
+test("raising a budget brings a team back within it", async ({ page }) => {
+	await open(page, "/budgets");
+	const row = page.getByRole("row", { name: /Data Platform/ });
+	await expect(row.getByText("Over budget")).toBeVisible();
+
+	await page.getByLabel("Monthly budget for Data Platform").fill("140000");
+	await expect(row.getByText("Within budget")).toBeVisible();
+});
+
+test("a negative budget is refused and changes nothing", async ({ page }) => {
+	await open(page, "/budgets");
+	await page.getByLabel("Monthly budget for Data Platform").fill("-5");
+	await expect(page.getByRole("alert")).toHaveText("A budget can't be negative.");
+	await expect(page.getByRole("row", { name: /Data Platform/ }).getByText("Over budget")).toBeVisible();
+});
+
+test("the theme button reaches dark mode", async ({ page }) => {
+	await open(page, "/");
+	const toggle = page.getByRole("button", { name: /Theme/ });
+	// light → dark → system: at most two clicks from any starting point
+	for (let i = 0; i < 3 && !(await page.locator("html.dark").count()); i++) await toggle.click();
+	await expect(page.locator("html")).toHaveClass(/dark/);
+});
+
+test("an unknown address shows the not-found page", async ({ page }) => {
+	await open(page, "/no-such-page");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page doesn't exist");
+	await page.getByRole("link", { name: "Back to the home page" }).click();
+	await expect(page).toHaveURL("/");
+});
+
+const PAGES = ["/", "/teams/m1", "/people/e3", "/datasets/d1", "/budgets", "/approvals"];
+
+for (const colorScheme of ["light", "dark"] as const) {
+	for (const path of PAGES) {
+		test(`no accessibility problems axe can find on ${path} (${colorScheme})`, async ({ page }) => {
+			// Reduced motion: nothing mid-animation, so colours measure true.
+			await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+			await open(page, path);
+			const results = await new AxeBuilder({ page }).analyze();
+			expect(results.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))).toEqual(
+				[],
+			);
+		});
+	}
+}
