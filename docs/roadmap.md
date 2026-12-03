@@ -1,5 +1,7 @@
 # Roadmap
 
+Progress is tracked on GitHub: [milestones](https://github.com/mprathirao-stack/s3-cost-governance/milestones?state=all) for each stage below, and [issues](https://github.com/mprathirao-stack/s3-cost-governance/issues) for the work in each.
+
 | Milestone            | What                                                                                                            | Status                |
 | -------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------- |
 | M1. Prototype        | Single-file HTML mock of the six screens                                                                        | Done (in git history) |
