@@ -13,17 +13,17 @@ Not now: deploying, a database, sign-in, real AWS data.
        and variance, review overdue (30 days), escalation chain, the suggested action per dataset
        (new + high spend > over forecast > stale forecast > tighten retention > none), savings from
        pending requests, and the approvals filter. — done when: `bun test` covers each rule and its edges.
-3. [ ] **App shell + Overview.** Header nav (Overview, Budgets, Approvals), "View as" manager
+3. [x] **App shell + Overview.** Header nav (Overview, Budgets, Approvals), "View as" manager
        switcher, a synthetic-data notice; KPI cards, spend-trend chart and the manager table, loaded
        through a server function. — done when: the page renders and an e2e test checks the KPIs.
-4. [ ] **Team and person pages.** Manager team (spend by person, review status) and a person's
+4. [x] **Team and person pages.** Manager team (spend by person, review status) and a person's
        datasets (suggested actions, spend by type, escalation chain, forecast notes). — done when: e2e
        clicks Overview → team → person.
-5. [ ] **Dataset detail, approvals and budgets.** Dataset facts, partition-age chart, cleanup
+5. [x] **Dataset detail, approvals and budgets.** Dataset facts, partition-age chart, cleanup
        request form; approvals queue with filters and approve/reject; budget editor with a live
        spend-vs-budget chart. Changes live in the browser only, labelled as a demo. — done when: e2e
        approves a request and edits a budget.
-6. [ ] **Design pass.** Mobbin/Refero references for the dashboard, tables and approval flow;
+6. [x] **Design pass.** Mobbin/Refero references for the dashboard, tables and approval flow;
        light and dark; axe checks green in the browser tests. — done when: `bun run test:e2e` passes.
 7. [ ] **Docs and ship.** README for recruiters (screenshot, why, decisions, run in 60 seconds),
        `docs/` (one-pager, decision log, roadmap, résumé bullet), MIT licence; push. — done when: the
