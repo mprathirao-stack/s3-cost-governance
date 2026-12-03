@@ -22,7 +22,7 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Cloudflare CLI
         run: bun add -g cf
-      - name: Secrets for the tests (throwaway)
+      - name: Local settings file
         run: sed "s|^BETTER_AUTH_SECRET=$|BETTER_AUTH_SECRET=$(openssl rand -base64 32)|" .dev.vars.example > .dev.vars
       - name: Check
         run: bun run check

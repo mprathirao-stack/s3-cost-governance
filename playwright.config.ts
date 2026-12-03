@@ -12,7 +12,9 @@ export default defineConfig({
 	testMatch: "**/*.e2e.ts", // not *.spec.ts, which `bun test` would run
 	use: { baseURL: `http://localhost:${port}`, channel },
 	webServer: {
-		command: `PORT=${port} bun run dev`,
+		// vite directly, not `bun run dev` (cf dev): cf hands off to vite in a way that keeps
+		// Playwright waiting forever for the server to stop once the tests are done.
+		command: `PORT=${port} bunx vite dev`,
 		url: `http://localhost:${port}/health`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000,
