@@ -50,8 +50,8 @@ Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
 
 - **Six screens**: org overview, a manager's team, a person's datasets, dataset detail, budgets and
   the approvals queue, over 6 teams, 16 people and 34 datasets.
-- **Finds what needs attention:** on the sample month, 3 of 6 teams over budget ($88,056 a month
-  over in total), 6 storage reviews overdue, 2 managers over-allocated, and 5 cleanup requests
+- **Finds what needs attention:** on the sample month, 3 of 6 teams over budget (the org is $88,056 a
+  month over its combined team budgets), 6 storage reviews overdue, 2 managers over-allocated, and 5 cleanup requests
   worth an estimated $15,350 a month waiting for a decision.
 - **Interactive:** approve or reject requests, propose a retention change, edit budgets; every
   number and status on every page updates at once. Changes stay in your browser tab.
@@ -87,10 +87,11 @@ Other commands: `bun run check` (lint, types, unit tests, production build) and 
 
 ## How it works
 
-```
-seed.ts ──zod──▶ Portfolio ──▶ rules.ts ──▶ pages
- (synthetic)     (validated)    (roll-ups, budgets,    (overview, team, person,
-                                 actions, approvals)    dataset, budgets, approvals)
+```mermaid
+flowchart LR
+    S["seed.ts<br/>synthetic data"] -->|"checked by zod"| P["Portfolio<br/>validated"]
+    P --> R["rules.ts<br/>roll-ups, budgets,<br/>actions, approvals"]
+    R --> V["Pages<br/>overview, team, person,<br/>dataset, budgets, approvals"]
 ```
 
 - **`src/lib/model.ts`**: the data model as zod schemas: managers, employees, datasets, partition
@@ -104,6 +105,54 @@ seed.ts ──zod──▶ Portfolio ──▶ rules.ts ──▶ pages
 - **`src/components/app/demo.tsx`**: holds the demo's changes (decisions, budgets, notes) in the
   browser tab and recomputes everything through the same rules.
 - **`src/routes/`**: one file per page.
+
+### Data model
+
+```mermaid
+erDiagram
+    MANAGER ||--o{ EMPLOYEE : "allocates budget to"
+    EMPLOYEE ||--o{ DATASET : owns
+    DATASET ||--o{ APPROVAL : "cleanup requests"
+    MANAGER {
+        string team
+        number budget "monthly, from finance"
+    }
+    EMPLOYEE {
+        number budget "monthly, from the manager"
+        date lastReviewedAt "missing means never"
+    }
+    DATASET {
+        string s3Path
+        string type "Raw logs, Analytics, Backups"
+        string environment "Prod, Staging, Dev"
+        number spend "monthly"
+        number lastAccessedDays
+        number currentRetentionDays
+        number suggestedRetentionDays
+    }
+    APPROVAL {
+        string type "retention_change or deletion"
+        string status "pending, approved, rejected"
+        number estimatedSavings "monthly, an estimate"
+    }
+```
+
+Every dollar rolls up the same chain: dataset → owner → manager → org.
+
+### A cleanup request's life
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Pending: owner proposes a cleanup
+    Pending --> Approved: approved in the queue
+    Pending --> Rejected: rejected in the queue
+    Approved --> [*]
+    Rejected --> [*]
+```
+
+Nothing is deleted without a decision, a dataset can have only one retention change waiting at a
+time, and a request that's already been decided can't be decided again (each rule is tested).
 
 ## What's next
 
