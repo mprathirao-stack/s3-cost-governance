@@ -232,6 +232,26 @@ export const orgSummary = (p: Portfolio, approvals: Approval[]) => ({
 	pendingRequests: approvals.filter((a) => a.status === "pending").length,
 });
 
+/**
+ * Each team's monthly spend against the budget finance gave it, most over budget first: the data
+ * behind GET /api/teams, so another tool (a finance sheet, a chat bot) can read what the pages show.
+ */
+export const teamSpendReport = (p: Portfolio) =>
+	p.managers
+		.map((m) => {
+			const spend = managerSpend(p, m.id);
+			const { delta, over } = budgetStatus(spend, m.budget);
+			return {
+				team: m.team,
+				manager: m.name,
+				spend,
+				budget: m.budget,
+				overBy: Math.max(0, delta),
+				status: over ? "over budget" : "within budget",
+			};
+		})
+		.sort((a, b) => b.spend - b.budget - (a.spend - a.budget));
+
 /** Org spend by month: the stored history, then the current month rolled up from datasets. */
 export const spendTrend = (p: Portfolio) => {
 	const current = new Date(`${p.asOf}T00:00:00Z`).toLocaleString("en-US", {
