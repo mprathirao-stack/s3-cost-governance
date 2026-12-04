@@ -8,7 +8,7 @@ Shows who owns every dollar of S3 storage spend, which teams are over budget, an
 next, with an approval step before anything is deleted. Built for platform, FinOps and finance
 teams who run monthly storage reviews with engineering managers.
 
-![The overview on synthetic data: $698,056 a month in S3 spend, 3 of 6 teams over budget, 6 reviews overdue, $15,350 a month in cleanup savings awaiting a decision](docs/img/overview.png)
+![The overview on synthetic data: $698,056 a month in S3 spend, a short guide with three things to try, 3 of 6 teams over budget, 6 reviews overdue, $15,350 a month in cleanup savings awaiting a decision](docs/img/overview.png)
 
 **Try it:** run it locally in 60 seconds with the commands [below](#run-it-in-60-seconds). All
 data is synthetic, for a fictional company.
@@ -66,7 +66,7 @@ Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
 All numbers come from made-up data. They show the rules work, not how a real company's bill looks.
 
 <p>
-  <img src="docs/img/approvals.png" alt="The approvals queue: five pending cleanup requests with filters for status, type and search" width="49%">
+  <img src="docs/img/approvals.png" alt="The approvals queue: five pending cleanup requests with filters for status, type, team and search, and a Download CSV button" width="49%">
   <img src="docs/img/dataset-dark.png" alt="A dataset's page in dark mode: a suggested retention change, its facts, and a chart of data by last read" width="49%">
 </p>
 
