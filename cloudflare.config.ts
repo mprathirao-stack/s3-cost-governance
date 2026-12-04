@@ -9,5 +9,7 @@ export default defineConfig({
 		compatibilityFlags: ["nodejs_compat"],
 		entrypoint: "@tanstack/react-start/server-entry",
 		observability: { enabled: true },
+		// The live demo's address (a Custom Domain on the mprathi.com zone; Cloudflare adds the DNS record).
+		domains: ["s3.mprathi.com"],
 	},
 });

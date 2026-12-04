@@ -10,7 +10,7 @@ teams who run monthly storage reviews with engineering managers.
 
 ![The overview on synthetic data: $698,056 a month in S3 spend, a short guide with three things to try, 3 of 6 teams over budget, 6 reviews overdue, $15,350 a month in cleanup savings awaiting a decision](docs/img/overview.png)
 
-**Try it:** run it locally in 60 seconds with the commands [below](#run-it-in-60-seconds). All
+**Try it live at [s3.mprathi.com](https://s3.mprathi.com)**, or run it locally in 60 seconds with the commands [below](#run-it-in-60-seconds). All
 data is synthetic, for a fictional company.
 
 ## Why I built this
@@ -163,8 +163,7 @@ time, and a request that's already been decided can't be decided again (each rul
 ## What's next
 
 See [`docs/roadmap.md`](docs/roadmap.md): import real AWS Cost and Usage Report and S3 Storage Lens
-exports, save decisions in a database with sign-in by role, reminder emails for overdue reviews,
-and a hosted demo.
+exports, save decisions in a database with sign-in by role, and reminder emails for overdue reviews.
 
 ## Docs
 
