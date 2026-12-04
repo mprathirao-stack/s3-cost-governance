@@ -17,6 +17,7 @@ import {
 	spendByType,
 	spendTrend,
 	teamSpendReport,
+	tourStops,
 } from "./rules";
 import { portfolio } from "./seed";
 
@@ -212,6 +213,19 @@ describe("filterApprovals", () => {
 		expect(filterApprovals(p, p.approvals, { search: "LEGACY" }).map((a) => a.id)).toEqual(["ar8"]);
 		expect(filterApprovals(p, p.approvals, { search: "sam patel" }).map((a) => a.id)).toEqual(["ar4", "ar5"]);
 	});
+
+	it("filters by the owner's team, so a manager sees only their own queue", () => {
+		expect(filterApprovals(p, p.approvals, { managerId: "m1", status: "pending" }).map((a) => a.id)).toEqual([
+			"ar1",
+			"ar2",
+			"ar4",
+		]);
+		expect(filterApprovals(p, p.approvals, { managerId: "m2" }).map((a) => a.id)).toEqual(["ar8"]);
+	});
+
+	it("shows nothing for a team with no requests", () => {
+		expect(filterApprovals(p, p.approvals, { managerId: "m6" })).toEqual([]);
+	});
 });
 
 describe("decideApproval", () => {
@@ -305,5 +319,19 @@ describe("teamSpendReport", () => {
 		expect(report.filter((r) => r.status === "over budget")).toHaveLength(
 			orgSummary(p, p.approvals).overBudgetTeams,
 		);
+	});
+});
+
+describe("tourStops", () => {
+	it("points at the team furthest over budget and someone with an overdue review", () => {
+		const { overBudgetTeam, overdueReview } = tourStops(p);
+		const report = teamSpendReport(p);
+		expect(overBudgetTeam?.team).toBe(report[0]?.team);
+		expect(overdueReview && isReviewOverdue(p, overdueReview)).toBe(true);
+	});
+
+	it("has no team to show when every team is within budget", () => {
+		const generous: Portfolio = { ...p, managers: p.managers.map((m) => ({ ...m, budget: 10_000_000 })) };
+		expect(tourStops(generous).overBudgetTeam).toBeUndefined();
 	});
 });

@@ -8,7 +8,7 @@ Shows who owns every dollar of S3 storage spend, which teams are over budget, an
 next, with an approval step before anything is deleted. Built for platform, FinOps and finance
 teams who run monthly storage reviews with engineering managers.
 
-![The overview on synthetic data: $698,056 a month in S3 spend, 3 of 6 teams over budget, 6 reviews overdue, $15,350 a month in cleanup savings awaiting a decision](docs/img/overview.png)
+![The overview on synthetic data: $698,056 a month in S3 spend, a short guide with three things to try, 3 of 6 teams over budget, 6 reviews overdue, $15,350 a month in cleanup savings awaiting a decision](docs/img/overview.png)
 
 **Try it:** run it locally in 60 seconds with the commands [below](#run-it-in-60-seconds). All
 data is synthetic, for a fictional company.
@@ -54,15 +54,19 @@ Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
   month over its combined team budgets), 6 storage reviews overdue, 2 managers over-allocated, and 5 cleanup requests
   worth an estimated $15,350 a month waiting for a decision.
 - **Interactive:** approve or reject requests, propose a retention change, edit budgets; every
-  number and status on every page updates at once. Changes stay in your browser tab.
-- **Quality:** 59 unit tests on the rules and data model, 21 browser tests (Playwright) that click
+  number and status on every page updates at once. Changes stay in your browser tab, and
+  "Reset the demo" puts everything back.
+- **Ready for a first visit:** a short guide on the overview says what the app is and where to
+  click first; the approvals queue filters by team and downloads as CSV for a finance
+  spreadsheet; an unknown dataset, team or person address is a real 404.
+- **Quality:** 71 unit tests on the rules, data model and CSV export, 33 browser tests (Playwright) that click
   through the workflows and check accessibility with axe in light and dark mode. Lint, strict
   types and a production build run on every push.
 
 All numbers come from made-up data. They show the rules work, not how a real company's bill looks.
 
 <p>
-  <img src="docs/img/approvals.png" alt="The approvals queue: five pending cleanup requests with filters for status, type and search" width="49%">
+  <img src="docs/img/approvals.png" alt="The approvals queue: five pending cleanup requests with filters for status, type, team and search, and a Download CSV button" width="49%">
   <img src="docs/img/dataset-dark.png" alt="A dataset's page in dark mode: a suggested retention change, its facts, and a chart of data by last read" width="49%">
 </p>
 
@@ -100,6 +104,8 @@ flowchart LR
 - **`src/lib/rules.ts`**: all the business logic, as plain functions with tests next to them:
   spend roll-ups, budget status and variance, overdue reviews and escalation, the one suggested
   action per dataset, savings estimates, and proposing and deciding cleanup requests.
+- **`src/lib/csv.ts`**: turns the approvals queue into a CSV file (quoted per RFC 4180, and
+  text a spreadsheet would run as a formula is defused).
 - **`src/server/portfolio.ts`**: a server function that loads the data, so the first page arrives
   already rendered.
 - **`src/components/app/demo.tsx`**: holds the demo's changes (decisions, budgets, notes) in the

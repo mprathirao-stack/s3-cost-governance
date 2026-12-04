@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { BudgetMeter } from "#/components/app/budget-meter";
 import { useDemo } from "#/components/app/demo";
+import { DemoTour } from "#/components/app/demo-tour";
 import { PageHeader } from "#/components/app/page-header";
 import { Panel } from "#/components/app/panel";
 import { PersonChip } from "#/components/app/person-chip";
@@ -19,6 +20,7 @@ import {
 	managerSpend,
 	orgSummary,
 	ownerOf,
+	POLICY,
 	pendingSavings,
 	spendTrend,
 } from "#/lib/rules";
@@ -55,6 +57,8 @@ function Overview() {
 				aside={<ToneBadge {...budgetLabel(org.over)} />}
 			/>
 
+			<DemoTour />
+
 			<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
 				<StatCard label="Monthly spend" value={usd(s.totalSpend)}>
 					<BudgetMeter spend={s.totalSpend} budget={s.totalBudget} />
@@ -71,7 +75,7 @@ function Overview() {
 					value={s.overdueReviews}
 					emphasis={s.overdueReviews > 0 ? "critical" : undefined}
 				>
-					People who haven't reviewed their storage in 30 days. Each one escalates.
+					People who haven't reviewed their storage in {POLICY.reviewDueDays} days. Each one escalates.
 				</StatCard>
 				<StatCard label="Savings awaiting a decision" value={`${usd(s.pendingSavings)}/mo`} emphasis="brand">
 					<Link

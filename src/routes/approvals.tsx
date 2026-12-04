@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Download } from "lucide-react";
 import { useId } from "react";
 import { z } from "zod";
 import { useDemo } from "#/components/app/demo";
@@ -11,6 +12,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { approvalsCsv } from "#/lib/csv";
 import { usd } from "#/lib/format";
 import { ApprovalStatus, ApprovalType } from "#/lib/model";
 import { filterApprovals, ownerOf, pendingSavings } from "#/lib/rules";
@@ -21,6 +23,8 @@ const Search = z.object({
 	status: ApprovalStatus.optional().catch(undefined),
 	type: ApprovalType.optional().catch(undefined),
 	q: z.string().max(100).optional().catch(undefined),
+	/** A manager's id: only their team's requests. */
+	team: z.string().max(20).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/approvals")({
@@ -38,8 +42,11 @@ function Approvals() {
 	const searchId = useId();
 	const statusId = useId();
 	const typeId = useId();
+	const teamId = useId();
 
-	const rows = filterApprovals(p, approvals, search);
+	// An unknown team in the address is ignored rather than showing an empty queue.
+	const team = p.managers.find((m) => m.id === search.team);
+	const rows = filterApprovals(p, approvals, { ...search, managerId: team?.id });
 	const pending = approvals.filter((a) => a.status === "pending");
 	const setSearch = (next: Partial<z.infer<typeof Search>>) =>
 		void navigate({ search: (prev) => ({ ...prev, ...next }), replace: true });
@@ -86,6 +93,25 @@ function Approvals() {
 						</SelectContent>
 					</Select>
 				</div>
+				<div className="space-y-1.5">
+					<Label htmlFor={teamId}>Team</Label>
+					<Select
+						value={team?.id ?? ALL}
+						onValueChange={(v) => setSearch({ team: v === ALL ? undefined : v })}
+					>
+						<SelectTrigger id={teamId} className="w-44">
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value={ALL}>All teams</SelectItem>
+							{p.managers.map((m) => (
+								<SelectItem key={m.id} value={m.id}>
+									{m.team}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</div>
 				<div className="min-w-56 flex-1 space-y-1.5 sm:max-w-xs">
 					<Label htmlFor={searchId}>Search</Label>
 					<Input
@@ -98,7 +124,23 @@ function Approvals() {
 				</div>
 			</div>
 
-			<Panel title="Requests" description={`${rows.length} shown`} flush>
+			<Panel
+				title="Requests"
+				description={`${rows.length} shown`}
+				action={
+					<Button
+						variant="outline"
+						size="sm"
+						className="rounded-full"
+						disabled={rows.length === 0}
+						onClick={() => downloadCsv("cleanup-requests.csv", approvalsCsv(p, rows))}
+					>
+						<Download aria-hidden="true" />
+						Download CSV
+					</Button>
+				}
+				flush
+			>
 				<Table>
 					<TableHeader>
 						<TableRow>
@@ -171,4 +213,15 @@ function Approvals() {
 			</Panel>
 		</>
 	);
+}
+
+/** Save text as a file: the browser downloads it from a temporary in-memory address. */
+function downloadCsv(filename: string, csv: string) {
+	const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
+	link.click();
+	// Free the memory once the browser has started the download.
+	setTimeout(() => URL.revokeObjectURL(url), 0);
 }

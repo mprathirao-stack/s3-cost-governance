@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { BudgetMeter } from "#/components/app/budget-meter";
 import { useDemo } from "#/components/app/demo";
 import { EscalationPath } from "#/components/app/escalation-path";
@@ -24,7 +24,16 @@ import {
 import { budgetLabel, reviewLabel } from "#/lib/tones";
 
 export const Route = createFileRoute("/people/$employeeId")({
-	head: () => ({ meta: [{ title: "Person · S3 Cost Governance" }] }),
+	// An unknown id is a real 404 (not a 200 with an error message), and a known one names the tab.
+	loader: async ({ params, parentMatchPromise }) => {
+		const { loaderData } = await parentMatchPromise;
+		const row = loaderData?.employees.find((x) => x.id === params.employeeId);
+		if (!row) throw notFound();
+		return { title: row.name };
+	},
+	head: ({ loaderData }) => ({
+		meta: [{ title: `${loaderData?.title ?? "Person"} · S3 Cost Governance` }],
+	}),
 	component: Person,
 });
 
