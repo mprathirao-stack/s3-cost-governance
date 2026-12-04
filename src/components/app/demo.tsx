@@ -20,6 +20,8 @@ type Demo = {
 	addNote: (datasetId: string, note: ReviewNote) => void;
 	reset: () => void;
 	changed: boolean;
+	/** Goes up by one on every reset; the page is keyed on it so half-typed forms start fresh too. */
+	generation: number;
 };
 
 const DemoContext = createContext<Demo | null>(null);
@@ -30,6 +32,7 @@ export function DemoProvider({ initial, children }: { initial: Portfolio; childr
 	const [budgets, setBudgets] = useState<Record<string, number>>({});
 	const [notes, setNotes] = useState<Record<string, ReviewNote[]>>({});
 	const [viewAs, setViewAs] = useState(firstManager);
+	const [generation, setGeneration] = useState(0);
 
 	const portfolio = useMemo<Portfolio>(
 		() => ({
@@ -68,6 +71,7 @@ export function DemoProvider({ initial, children }: { initial: Portfolio; childr
 		setBudgets({});
 		setNotes({});
 		setViewAs(firstManager);
+		setGeneration((g) => g + 1);
 	}, [initial, firstManager]);
 
 	const changed =
@@ -75,7 +79,19 @@ export function DemoProvider({ initial, children }: { initial: Portfolio; childr
 
 	return (
 		<DemoContext.Provider
-			value={{ portfolio, approvals, viewAs, setViewAs, decide, propose, setBudget, addNote, reset, changed }}
+			value={{
+				portfolio,
+				approvals,
+				viewAs,
+				setViewAs,
+				decide,
+				propose,
+				setBudget,
+				addNote,
+				reset,
+				changed,
+				generation,
+			}}
 		>
 			{children}
 		</DemoContext.Provider>
