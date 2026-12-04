@@ -17,7 +17,11 @@ export function PageHeader({
 		<div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
 			<div className="max-w-3xl">
 				<Eyebrow>{eyebrow}</Eyebrow>
-				<h1 className="mt-3 text-balance font-medium text-4xl leading-[1.05] tracking-tight md:text-5xl">
+				{/* tabIndex -1: focusable from code (after a button disappears), not by Tab */}
+				<h1
+					tabIndex={-1}
+					className="mt-3 text-balance focus:outline-none font-medium text-4xl leading-[1.05] tracking-tight md:text-5xl"
+				>
 					{title}
 				</h1>
 				{lead && <p className="mt-4 text-lg text-muted-foreground leading-relaxed">{lead}</p>}

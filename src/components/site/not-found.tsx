@@ -10,7 +10,10 @@ export function NotFound() {
 		<section className="relative isolate overflow-hidden px-6 py-32 text-center">
 			<Backdrop variant="grid" />
 			<Eyebrow>Error 404</Eyebrow>
-			<h1 className="mt-4 text-balance font-medium text-4xl tracking-tight md:text-5xl">
+			<h1
+				tabIndex={-1}
+				className="mt-4 text-balance focus:outline-none font-medium text-4xl tracking-tight md:text-5xl"
+			>
 				This page doesn't exist
 			</h1>
 			<p className="mx-auto mt-4 max-w-md text-muted-foreground leading-relaxed">
