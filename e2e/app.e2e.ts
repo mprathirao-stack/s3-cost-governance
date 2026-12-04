@@ -145,6 +145,18 @@ test("a first-time visitor gets a guide that can be closed", async ({ page }) =>
 	await expect(guide).toHaveCount(0);
 });
 
+test("keyboard focus lands on the page heading when the pressed button disappears", async ({ page }) => {
+	await open(page, "/");
+	await page.getByRole("button", { name: "Close the guide" }).press("Enter");
+	await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+
+	await open(page, "/budgets");
+	await page.getByLabel("Monthly budget for Data Platform").fill("140000");
+	await page.getByRole("button", { name: "Reset the demo" }).press("Enter");
+	await expect(page.getByRole("button", { name: "Reset the demo" })).toHaveCount(0);
+	await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
 const PAGES = ["/", "/teams/m1", "/people/e3", "/datasets/d1", "/budgets", "/approvals"];
 
 for (const colorScheme of ["light", "dark"] as const) {

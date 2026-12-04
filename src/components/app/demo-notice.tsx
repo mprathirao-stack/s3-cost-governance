@@ -1,4 +1,5 @@
 import { Button } from "#/components/ui/button";
+import { focusMainHeading } from "#/lib/focus";
 import { useDemo } from "./demo";
 
 const asOfLabel = (iso: string) =>
@@ -19,7 +20,15 @@ export function DemoNotice() {
 				<span>Synthetic data for a fictional company · as of {asOfLabel(portfolio.asOf)}</span>
 				<span className="hidden sm:inline">· changes stay in this browser tab</span>
 				{changed && (
-					<Button variant="link" size="sm" className="ml-auto h-auto p-0 text-xs" onClick={reset}>
+					<Button
+						variant="link"
+						size="sm"
+						className="ml-auto h-auto p-0 text-xs"
+						onClick={() => {
+							reset();
+							focusMainHeading();
+						}}
+					>
 						Reset the demo
 					</Button>
 				)}

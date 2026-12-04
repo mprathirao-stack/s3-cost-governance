@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { Button } from "#/components/ui/button";
+import { focusMainHeading } from "#/lib/focus";
 import { tourStops } from "#/lib/rules";
 import { useDemo } from "./demo";
 
@@ -23,7 +24,10 @@ export function DemoTour() {
 				variant="ghost"
 				size="icon"
 				className="absolute top-3 right-3 rounded-full"
-				onClick={closeTour}
+				onClick={() => {
+					closeTour();
+					focusMainHeading();
+				}}
 				aria-label="Close the guide"
 			>
 				<X aria-hidden="true" />
