@@ -104,6 +104,16 @@ test("reset puts typed budgets back, not just the totals", async ({ page }) => {
 	await expect(page.getByRole("row", { name: /Data Platform/ }).getByText("Over budget")).toBeVisible();
 });
 
+test("an unknown dataset, team or person is a real 404; a known one names the tab", async ({ page }) => {
+	for (const path of ["/datasets/nope", "/teams/nope", "/people/nope"]) {
+		const res = await page.goto(path);
+		expect(res?.status()).toBe(404);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page doesn't exist");
+	}
+	await open(page, "/datasets/d1");
+	await expect(page).toHaveTitle("clickstream-raw · S3 Cost Governance");
+});
+
 const PAGES = ["/", "/teams/m1", "/people/e3", "/datasets/d1", "/budgets", "/approvals"];
 
 for (const colorScheme of ["light", "dark"] as const) {
