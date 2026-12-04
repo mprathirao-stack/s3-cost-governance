@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { BudgetMeter } from "#/components/app/budget-meter";
 import { useDemo } from "#/components/app/demo";
@@ -20,12 +20,22 @@ import {
 	employeesOf,
 	isReviewOverdue,
 	managerSpend,
+	POLICY,
 	pendingSavings,
 } from "#/lib/rules";
 import { budgetLabel, reviewLabel } from "#/lib/tones";
 
 export const Route = createFileRoute("/teams/$managerId")({
-	head: () => ({ meta: [{ title: "Team · S3 Cost Governance" }] }),
+	// An unknown id is a real 404 (not a 200 with an error message), and a known one names the tab.
+	loader: async ({ params, parentMatchPromise }) => {
+		const { loaderData } = await parentMatchPromise;
+		const row = loaderData?.managers.find((x) => x.id === params.managerId);
+		if (!row) throw notFound();
+		return { title: row.team };
+	},
+	head: ({ loaderData }) => ({
+		meta: [{ title: `${loaderData?.title ?? "Team"} · S3 Cost Governance` }],
+	}),
 	component: Team,
 });
 
@@ -71,7 +81,7 @@ function Team() {
 				>
 					{overdue.length > 0
 						? overdue.map((e) => e.name).join(", ")
-						: "Everyone reviewed in the last 30 days."}
+						: `Everyone reviewed in the last ${POLICY.reviewDueDays} days.`}
 				</StatCard>
 				<StatCard
 					label="Savings awaiting you"
@@ -80,10 +90,10 @@ function Team() {
 				>
 					<Link
 						to="/approvals"
-						search={{ status: "pending" }}
+						search={{ status: "pending", team: manager.id }}
 						className="font-medium text-brand hover:underline"
 					>
-						Review requests
+						Review {manager.team}'s requests
 					</Link>
 				</StatCard>
 			</div>

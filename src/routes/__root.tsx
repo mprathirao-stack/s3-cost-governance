@@ -7,7 +7,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { DemoProvider } from "#/components/app/demo";
+import { DemoProvider, useDemo } from "#/components/app/demo";
 import { DemoNotice } from "#/components/app/demo-notice";
 import { NotFound } from "#/components/site/not-found";
 import { SiteHeader } from "#/components/site-header";
@@ -74,11 +74,19 @@ function RootLayout() {
 			<div className="min-h-screen">
 				<SiteHeader />
 				<DemoNotice />
-				<main className="mx-auto max-w-6xl space-y-8 px-6 py-10 md:py-12">
-					<Outlet />
-				</main>
+				<Page />
 			</div>
 		</DemoProvider>
+	);
+}
+
+/** The page itself, remounted on "Reset the demo" so inputs show the reset values, not stale typing. */
+function Page() {
+	const { generation } = useDemo();
+	return (
+		<main key={generation} className="mx-auto max-w-6xl space-y-8 px-6 py-10 md:py-12">
+			<Outlet />
+		</main>
 	);
 }
 

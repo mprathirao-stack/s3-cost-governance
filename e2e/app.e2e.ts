@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -93,6 +94,67 @@ test("an unknown address shows the not-found page", async ({ page }) => {
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page doesn't exist");
 	await page.getByRole("link", { name: "Back to the home page" }).click();
 	await expect(page).toHaveURL("/");
+});
+
+test("reset puts typed budgets back, not just the totals", async ({ page }) => {
+	await open(page, "/budgets");
+	const input = page.getByLabel("Monthly budget for Data Platform");
+	await input.fill("140000");
+	await page.getByRole("button", { name: "Reset the demo" }).click();
+	await expect(input).toHaveValue("100000");
+	await expect(page.getByRole("row", { name: /Data Platform/ }).getByText("Over budget")).toBeVisible();
+});
+
+test("an unknown dataset, team or person is a real 404; a known one names the tab", async ({ page }) => {
+	for (const path of ["/datasets/nope", "/teams/nope", "/people/nope"]) {
+		const res = await page.goto(path);
+		expect(res?.status()).toBe(404);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page doesn't exist");
+	}
+	await open(page, "/datasets/d1");
+	await expect(page).toHaveTitle("clickstream-raw · S3 Cost Governance");
+});
+
+test("a manager's link opens only their team's requests, and the queue downloads as CSV", async ({
+	page,
+}) => {
+	await open(page, "/teams/m2");
+	await page.getByRole("link", { name: /^Review .*'s requests$/ }).click();
+	await expect(page).toHaveURL(/team=m2/);
+	await expect(page.getByRole("button", { name: /^Approve / })).toHaveCount(1);
+	await expect(page.getByRole("button", { name: "Approve legacy-reports-backup" })).toBeVisible();
+
+	const download = page.waitForEvent("download");
+	await page.getByRole("button", { name: "Download CSV" }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toBe("cleanup-requests.csv");
+	const lines = (await readFile(await file.path(), "utf8")).trimEnd().split("\r\n");
+	expect(lines).toHaveLength(2);
+	expect(lines[1]).toContain("legacy-reports-backup");
+});
+
+test("a first-time visitor gets a guide that can be closed", async ({ page }) => {
+	await open(page, "/");
+	const guide = page.getByRole("region", { name: "New here? Three things to try" });
+	await expect(guide).toBeVisible();
+	await guide.getByRole("link", { name: "Platform Ops" }).click();
+	await expect(page.getByRole("heading", { level: 1 })).toContainText("Adam");
+
+	await page.getByRole("link", { name: "Overview" }).click();
+	await page.getByRole("button", { name: "Close the guide" }).click();
+	await expect(guide).toHaveCount(0);
+});
+
+test("keyboard focus lands on the page heading when the pressed button disappears", async ({ page }) => {
+	await open(page, "/");
+	await page.getByRole("button", { name: "Close the guide" }).press("Enter");
+	await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+
+	await open(page, "/budgets");
+	await page.getByLabel("Monthly budget for Data Platform").fill("140000");
+	await page.getByRole("button", { name: "Reset the demo" }).press("Enter");
+	await expect(page.getByRole("button", { name: "Reset the demo" })).toHaveCount(0);
+	await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
 const PAGES = ["/", "/teams/m1", "/people/e3", "/datasets/d1", "/budgets", "/approvals"];

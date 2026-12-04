@@ -159,15 +159,22 @@ export const pendingSavings = (p: Portfolio, approvals: Approval[], managerId?: 
 			.map((a) => a.estimatedSavings),
 	);
 
-export type ApprovalFilter = { status?: ApprovalStatus; type?: ApprovalType; search?: string };
+export type ApprovalFilter = {
+	status?: ApprovalStatus;
+	type?: ApprovalType;
+	search?: string;
+	/** Only requests for datasets owned by this manager's team. */
+	managerId?: string;
+};
 
 export const filterApprovals = (p: Portfolio, approvals: Approval[], filter: ApprovalFilter) => {
 	const needle = filter.search?.trim().toLowerCase() ?? "";
 	return approvals.filter((a) => {
 		if (filter.status && a.status !== filter.status) return false;
 		if (filter.type && a.type !== filter.type) return false;
+		const { dataset, employee, manager } = ownerOf(p, a.datasetId);
+		if (filter.managerId && manager.id !== filter.managerId) return false;
 		if (!needle) return true;
-		const { dataset, employee } = ownerOf(p, a.datasetId);
 		return `${dataset.name} ${employee.name}`.toLowerCase().includes(needle);
 	});
 };
@@ -267,4 +274,17 @@ export const spendByType = (datasets: Dataset[]) => {
 	const totals = new Map<DatasetType, number>();
 	for (const d of datasets) totals.set(d.type, (totals.get(d.type) ?? 0) + d.spend);
 	return [...totals].map(([type, spend]) => ({ type, spend }));
+};
+
+/**
+ * Where the first-visit guide points: the team furthest over its budget and the first person whose
+ * review is overdue. Either is missing when nothing qualifies (say, after budgets were raised).
+ */
+export const tourStops = (p: Portfolio) => {
+	const furthestOver = p.managers
+		.map((m) => ({ m, delta: budgetStatus(managerSpend(p, m.id), m.budget).delta }))
+		.filter(({ delta }) => delta > 0)
+		.sort((a, b) => b.delta - a.delta)[0]?.m;
+	const overdue = p.employees.find((e) => isReviewOverdue(p, e));
+	return { overBudgetTeam: furthestOver, overdueReview: overdue };
 };

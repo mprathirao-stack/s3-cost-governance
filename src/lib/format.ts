@@ -7,8 +7,8 @@ export const signedUsd = (n: number) => (n > 0 ? `+${usd(n)}` : usd(n));
 /** Terabytes with at most one decimal: 42.14 → "42.1 TB". */
 export const tb = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })} TB`;
 
-/** "Today" for 0 or 1 days, otherwise "N days ago". */
-export const daysAgo = (n: number) => (n <= 1 ? "Today" : `${n} days ago`);
+/** "Today", "Yesterday", otherwise "N days ago". */
+export const daysAgo = (n: number) => (n <= 0 ? "Today" : n === 1 ? "Yesterday" : `${n} days ago`);
 
 /** A whole percentage: 0.415 → "42%". */
 export const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;

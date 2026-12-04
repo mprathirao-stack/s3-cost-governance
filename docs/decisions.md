@@ -42,3 +42,18 @@ Trade-off: refreshing resets the demo; a database is on the roadmap.
 alone; every input has a label. Browser tests run axe on every page in light and dark mode, which
 caught low-contrast badges and unlabelled links during the build. Trade-off: badge colours are
 more muted than a designer might first pick.
+
+**D10. Every address answers honestly.** An unknown dataset, team or person id returns HTTP 404,
+not a page that says "not found" with a 200. Each detail page's loader looks the id up and throws
+`notFound()`, and the same lookup names the browser tab. Trade-off: the id is checked twice (in
+the loader and the page), which is cheap at this size.
+
+**D11. The queue exports as CSV, safely.** Finance teams live in spreadsheets, so the approvals
+queue downloads the rows on screen as CSV. Text that starts with `=`, `+`, `-` or `@` gets a `'`
+in front so a spreadsheet shows it instead of running it as a formula. Trade-off: that rare cell
+shows a leading apostrophe.
+
+**D12. A first visit gets a guide, built from the rules.** The overview opens with three things to
+try. Its links point at the team furthest over budget and a person whose review is overdue, worked
+out by the same rules as the rest of the app, so the guide can't go stale if the data changes.
+Trade-off: it reappears in each new tab, like every other demo change.
