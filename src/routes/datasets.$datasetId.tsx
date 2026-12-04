@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useDemo } from "#/components/app/demo";
 import { PageHeader } from "#/components/app/page-header";
 import { Panel } from "#/components/app/panel";
@@ -14,7 +14,16 @@ import { approvalLabel } from "#/lib/tones";
 import { cn } from "#/lib/utils";
 
 export const Route = createFileRoute("/datasets/$datasetId")({
-	head: () => ({ meta: [{ title: "Dataset · S3 Cost Governance" }] }),
+	// An unknown id is a real 404 (not a 200 with an error message), and a known one names the tab.
+	loader: async ({ params, parentMatchPromise }) => {
+		const { loaderData } = await parentMatchPromise;
+		const row = loaderData?.datasets.find((x) => x.id === params.datasetId);
+		if (!row) throw notFound();
+		return { title: row.name };
+	},
+	head: ({ loaderData }) => ({
+		meta: [{ title: `${loaderData?.title ?? "Dataset"} · S3 Cost Governance` }],
+	}),
 	component: DatasetPage,
 });
 
