@@ -90,10 +90,10 @@ function Team() {
 				>
 					<Link
 						to="/approvals"
-						search={{ status: "pending" }}
+						search={{ status: "pending", team: manager.id }}
 						className="font-medium text-brand hover:underline"
 					>
-						Review requests
+						Review {manager.team}'s requests
 					</Link>
 				</StatCard>
 			</div>

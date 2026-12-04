@@ -212,6 +212,19 @@ describe("filterApprovals", () => {
 		expect(filterApprovals(p, p.approvals, { search: "LEGACY" }).map((a) => a.id)).toEqual(["ar8"]);
 		expect(filterApprovals(p, p.approvals, { search: "sam patel" }).map((a) => a.id)).toEqual(["ar4", "ar5"]);
 	});
+
+	it("filters by the owner's team, so a manager sees only their own queue", () => {
+		expect(filterApprovals(p, p.approvals, { managerId: "m1", status: "pending" }).map((a) => a.id)).toEqual([
+			"ar1",
+			"ar2",
+			"ar4",
+		]);
+		expect(filterApprovals(p, p.approvals, { managerId: "m2" }).map((a) => a.id)).toEqual(["ar8"]);
+	});
+
+	it("shows nothing for a team with no requests", () => {
+		expect(filterApprovals(p, p.approvals, { managerId: "m6" })).toEqual([]);
+	});
 });
 
 describe("decideApproval", () => {

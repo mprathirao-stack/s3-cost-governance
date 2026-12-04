@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -112,6 +113,24 @@ test("an unknown dataset, team or person is a real 404; a known one names the ta
 	}
 	await open(page, "/datasets/d1");
 	await expect(page).toHaveTitle("clickstream-raw · S3 Cost Governance");
+});
+
+test("a manager's link opens only their team's requests, and the queue downloads as CSV", async ({
+	page,
+}) => {
+	await open(page, "/teams/m2");
+	await page.getByRole("link", { name: /^Review .*'s requests$/ }).click();
+	await expect(page).toHaveURL(/team=m2/);
+	await expect(page.getByRole("button", { name: /^Approve / })).toHaveCount(1);
+	await expect(page.getByRole("button", { name: "Approve legacy-reports-backup" })).toBeVisible();
+
+	const download = page.waitForEvent("download");
+	await page.getByRole("button", { name: "Download CSV" }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toBe("cleanup-requests.csv");
+	const lines = (await readFile(await file.path(), "utf8")).trimEnd().split("\r\n");
+	expect(lines).toHaveLength(2);
+	expect(lines[1]).toContain("legacy-reports-backup");
 });
 
 const PAGES = ["/", "/teams/m1", "/people/e3", "/datasets/d1", "/budgets", "/approvals"];
