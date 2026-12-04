@@ -2,14 +2,14 @@
 
 Progress is tracked on GitHub: [milestones](https://github.com/mprathirao-stack/s3-cost-governance/milestones?state=all) for each stage below, and [issues](https://github.com/mprathirao-stack/s3-cost-governance/issues) for the work in each.
 
-| Milestone            | What                                                                                                                                   | Status                      |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| M1. Prototype        | Single-file HTML mock of the six screens                                                                                               | Done (in git history)       |
-| M2. Rebuild          | Data model, rules with tests, six screens, browser and accessibility tests, docs                                                       | Done                        |
-| M3. Real data        | Import AWS Cost and Usage Report and S3 Storage Lens exports (CSV); report rejected rows                                               | Next                        |
-| M4. Save and sign in | Save decisions, budgets and notes in a database (Cloudflare D1); manager and owner roles, checked on the server                        | Planned                     |
-| M5. Reminders        | Scheduled reminders and escalation emails for overdue reviews                                                                          | Planned                     |
-| M6. Hosted demo      | Deploy to Cloudflare Workers with the synthetic data. Prep done: link previews, phone layout, first-visit guide, CSV export, real 404s | Prep done; not deployed yet |
+| Milestone            | What                                                                                                                                   | Status                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| M1. Prototype        | Single-file HTML mock of the six screens                                                                                               | Done (in git history)                            |
+| M2. Rebuild          | Data model, rules with tests, six screens, browser and accessibility tests, docs                                                       | Done                                             |
+| M3. Real data        | Import AWS Cost and Usage Report and S3 Storage Lens exports (CSV); report rejected rows                                               | Next                                             |
+| M4. Save and sign in | Save decisions, budgets and notes in a database (Cloudflare D1); manager and owner roles, checked on the server                        | Planned                                          |
+| M5. Reminders        | Scheduled reminders and escalation emails for overdue reviews                                                                          | Planned                                          |
+| M6. Hosted demo      | Deploy to Cloudflare Workers with the synthetic data. Prep done: link previews, phone layout, first-visit guide, CSV export, real 404s | Live at [s3.mprathi.com](https://s3.mprathi.com) |
 
 ## What I'd do differently
 
