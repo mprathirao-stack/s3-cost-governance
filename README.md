@@ -59,7 +59,7 @@ Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
 - **Ready for a first visit:** a short guide on the overview says what the app is and where to
   click first; the approvals queue filters by team and downloads as CSV for a finance
   spreadsheet; an unknown dataset, team or person address is a real 404.
-- **Quality:** 71 unit tests on the rules, data model and CSV export, 32 browser tests (Playwright) that click
+- **Quality:** 71 unit tests on the rules, data model and CSV export, 33 browser tests (Playwright) that click
   through the workflows and check accessibility with axe in light and dark mode. Lint, strict
   types and a production build run on every push.
 
