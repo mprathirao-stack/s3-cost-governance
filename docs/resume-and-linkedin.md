@@ -9,7 +9,7 @@ real company's bill.
 
 > Built an open-source S3 cost governance app (TypeScript, React, Cloudflare) that attributes
 > storage spend to owners and teams, flags over-budget teams and overdue reviews, and routes
-> cleanup requests through manager approval; 59 unit tests and 21 browser tests in CI.
+> cleanup requests through manager approval; 71 unit tests and 32 browser tests in CI.
 
 **Longer (projects section):**
 
