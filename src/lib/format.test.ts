@@ -19,9 +19,9 @@ describe("format", () => {
 		expect(tb(30)).toBe("30 TB");
 	});
 
-	it("says Today for very recent access", () => {
+	it("says Today, Yesterday, or the number of days", () => {
 		expect(daysAgo(0)).toBe("Today");
-		expect(daysAgo(1)).toBe("Today");
+		expect(daysAgo(1)).toBe("Yesterday");
 		expect(daysAgo(92)).toBe("92 days ago");
 	});
 
