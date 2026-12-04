@@ -95,6 +95,15 @@ test("an unknown address shows the not-found page", async ({ page }) => {
 	await expect(page).toHaveURL("/");
 });
 
+test("reset puts typed budgets back, not just the totals", async ({ page }) => {
+	await open(page, "/budgets");
+	const input = page.getByLabel("Monthly budget for Data Platform");
+	await input.fill("140000");
+	await page.getByRole("button", { name: "Reset the demo" }).click();
+	await expect(input).toHaveValue("100000");
+	await expect(page.getByRole("row", { name: /Data Platform/ }).getByText("Over budget")).toBeVisible();
+});
+
 const PAGES = ["/", "/teams/m1", "/people/e3", "/datasets/d1", "/budgets", "/approvals"];
 
 for (const colorScheme of ["light", "dark"] as const) {
