@@ -29,11 +29,11 @@ export function DemoTour() {
 				<X aria-hidden="true" />
 			</Button>
 			<h2 id="tour-title" className="pr-10 font-semibold text-lg tracking-tight">
-				New here? What you're looking at
+				New here? Three things to try
 			</h2>
 			<p className="mt-1 max-w-3xl text-muted-foreground text-sm">
 				A storage cost review for a made-up company: every dollar of S3 spend is traced from a dataset to its
-				owner, their manager and the org, and checked against budget. Three things to try:
+				owner, their manager and the org, and checked against budget.
 			</p>
 			<ol className="mt-4 grid gap-3 text-sm md:grid-cols-3">
 				<li className="rounded-2xl bg-card p-4 shadow-sm">
