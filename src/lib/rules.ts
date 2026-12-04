@@ -159,15 +159,22 @@ export const pendingSavings = (p: Portfolio, approvals: Approval[], managerId?: 
 			.map((a) => a.estimatedSavings),
 	);
 
-export type ApprovalFilter = { status?: ApprovalStatus; type?: ApprovalType; search?: string };
+export type ApprovalFilter = {
+	status?: ApprovalStatus;
+	type?: ApprovalType;
+	search?: string;
+	/** Only requests for datasets owned by this manager's team. */
+	managerId?: string;
+};
 
 export const filterApprovals = (p: Portfolio, approvals: Approval[], filter: ApprovalFilter) => {
 	const needle = filter.search?.trim().toLowerCase() ?? "";
 	return approvals.filter((a) => {
 		if (filter.status && a.status !== filter.status) return false;
 		if (filter.type && a.type !== filter.type) return false;
+		const { dataset, employee, manager } = ownerOf(p, a.datasetId);
+		if (filter.managerId && manager.id !== filter.managerId) return false;
 		if (!needle) return true;
-		const { dataset, employee } = ownerOf(p, a.datasetId);
 		return `${dataset.name} ${employee.name}`.toLowerCase().includes(needle);
 	});
 };
