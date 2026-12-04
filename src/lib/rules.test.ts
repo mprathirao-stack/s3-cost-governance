@@ -17,6 +17,7 @@ import {
 	spendByType,
 	spendTrend,
 	teamSpendReport,
+	tourStops,
 } from "./rules";
 import { portfolio } from "./seed";
 
@@ -318,5 +319,19 @@ describe("teamSpendReport", () => {
 		expect(report.filter((r) => r.status === "over budget")).toHaveLength(
 			orgSummary(p, p.approvals).overBudgetTeams,
 		);
+	});
+});
+
+describe("tourStops", () => {
+	it("points at the team furthest over budget and someone with an overdue review", () => {
+		const { overBudgetTeam, overdueReview } = tourStops(p);
+		const report = teamSpendReport(p);
+		expect(overBudgetTeam?.team).toBe(report[0]?.team);
+		expect(overdueReview && isReviewOverdue(p, overdueReview)).toBe(true);
+	});
+
+	it("has no team to show when every team is within budget", () => {
+		const generous: Portfolio = { ...p, managers: p.managers.map((m) => ({ ...m, budget: 10_000_000 })) };
+		expect(tourStops(generous).overBudgetTeam).toBeUndefined();
 	});
 });

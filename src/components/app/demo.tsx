@@ -22,6 +22,9 @@ type Demo = {
 	changed: boolean;
 	/** Goes up by one on every reset; the page is keyed on it so half-typed forms start fresh too. */
 	generation: number;
+	/** The first-visit guide on the overview; closing it lasts for this tab. */
+	tourOpen: boolean;
+	closeTour: () => void;
 };
 
 const DemoContext = createContext<Demo | null>(null);
@@ -33,6 +36,8 @@ export function DemoProvider({ initial, children }: { initial: Portfolio; childr
 	const [notes, setNotes] = useState<Record<string, ReviewNote[]>>({});
 	const [viewAs, setViewAs] = useState(firstManager);
 	const [generation, setGeneration] = useState(0);
+	const [tourOpen, setTourOpen] = useState(true);
+	const closeTour = useCallback(() => setTourOpen(false), []);
 
 	const portfolio = useMemo<Portfolio>(
 		() => ({
@@ -91,6 +96,8 @@ export function DemoProvider({ initial, children }: { initial: Portfolio; childr
 				reset,
 				changed,
 				generation,
+				tourOpen,
+				closeTour,
 			}}
 		>
 			{children}

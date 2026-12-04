@@ -133,6 +133,18 @@ test("a manager's link opens only their team's requests, and the queue downloads
 	expect(lines[1]).toContain("legacy-reports-backup");
 });
 
+test("a first-time visitor gets a guide that can be closed", async ({ page }) => {
+	await open(page, "/");
+	const guide = page.getByRole("region", { name: "New here? What you're looking at" });
+	await expect(guide).toBeVisible();
+	await guide.getByRole("link", { name: "Platform Ops" }).click();
+	await expect(page.getByRole("heading", { level: 1 })).toContainText("Adam");
+
+	await page.getByRole("link", { name: "Overview" }).click();
+	await page.getByRole("button", { name: "Close the guide" }).click();
+	await expect(guide).toHaveCount(0);
+});
+
 const PAGES = ["/", "/teams/m1", "/people/e3", "/datasets/d1", "/budgets", "/approvals"];
 
 for (const colorScheme of ["light", "dark"] as const) {
