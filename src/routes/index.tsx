@@ -19,6 +19,7 @@ import {
 	managerSpend,
 	orgSummary,
 	ownerOf,
+	POLICY,
 	pendingSavings,
 	spendTrend,
 } from "#/lib/rules";
@@ -71,7 +72,7 @@ function Overview() {
 					value={s.overdueReviews}
 					emphasis={s.overdueReviews > 0 ? "critical" : undefined}
 				>
-					People who haven't reviewed their storage in 30 days. Each one escalates.
+					People who haven't reviewed their storage in {POLICY.reviewDueDays} days. Each one escalates.
 				</StatCard>
 				<StatCard label="Savings awaiting a decision" value={`${usd(s.pendingSavings)}/mo`} emphasis="brand">
 					<Link

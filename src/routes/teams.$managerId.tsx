@@ -20,6 +20,7 @@ import {
 	employeesOf,
 	isReviewOverdue,
 	managerSpend,
+	POLICY,
 	pendingSavings,
 } from "#/lib/rules";
 import { budgetLabel, reviewLabel } from "#/lib/tones";
@@ -80,7 +81,7 @@ function Team() {
 				>
 					{overdue.length > 0
 						? overdue.map((e) => e.name).join(", ")
-						: "Everyone reviewed in the last 30 days."}
+						: `Everyone reviewed in the last ${POLICY.reviewDueDays} days.`}
 				</StatCard>
 				<StatCard
 					label="Savings awaiting you"
