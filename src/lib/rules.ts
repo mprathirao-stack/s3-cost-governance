@@ -275,3 +275,16 @@ export const spendByType = (datasets: Dataset[]) => {
 	for (const d of datasets) totals.set(d.type, (totals.get(d.type) ?? 0) + d.spend);
 	return [...totals].map(([type, spend]) => ({ type, spend }));
 };
+
+/**
+ * Where the first-visit guide points: the team furthest over its budget and the first person whose
+ * review is overdue. Either is missing when nothing qualifies (say, after budgets were raised).
+ */
+export const tourStops = (p: Portfolio) => {
+	const furthestOver = p.managers
+		.map((m) => ({ m, delta: budgetStatus(managerSpend(p, m.id), m.budget).delta }))
+		.filter(({ delta }) => delta > 0)
+		.sort((a, b) => b.delta - a.delta)[0]?.m;
+	const overdue = p.employees.find((e) => isReviewOverdue(p, e));
+	return { overBudgetTeam: furthestOver, overdueReview: overdue };
+};
