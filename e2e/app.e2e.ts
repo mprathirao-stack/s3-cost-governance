@@ -30,7 +30,7 @@ test("the teams API serves the same spend the overview shows", async ({ request 
 test("overview → team → person shows an overdue review escalating", async ({ page }) => {
 	await open(page, "/");
 	await page.getByRole("link", { name: "Open team: Data Platform" }).click();
-	await expect(page.getByRole("heading", { level: 1 })).toContainText("Jane Doe");
+	await expect(page.getByRole("heading", { level: 1 })).toContainText("Renee Castellanos");
 
 	await page.getByRole("link", { name: "Datasets: Sam Patel" }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("Sam Patel");
@@ -45,7 +45,7 @@ test("approving a request updates the queue and the pending count", async ({ pag
 
 	await page.getByRole("button", { name: "Review nightly-backups" }).click();
 	const panel = page.getByRole("dialog");
-	await panel.getByRole("button", { name: "Approve as Jane Doe (Manager)" }).click();
+	await panel.getByRole("button", { name: "Approve as Renee Castellanos (Manager)" }).click();
 	await expect(panel.getByText("This request is approved")).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("button", { name: "Review nightly-backups" })).toHaveCount(0);
@@ -144,7 +144,7 @@ test("a first-time visitor gets a guide that can be closed", async ({ page }) =>
 	const guide = page.getByRole("region", { name: "New here? Three things to try" });
 	await expect(guide).toBeVisible();
 	await guide.getByRole("link", { name: "Platform Ops" }).click();
-	await expect(page.getByRole("heading", { level: 1 })).toContainText("Adam");
+	await expect(page.getByRole("heading", { level: 1 })).toContainText("Adam Kowalski");
 
 	await page.getByRole("link", { name: "Overview" }).click();
 	await page.getByRole("button", { name: "Close the guide" }).click();
@@ -168,7 +168,7 @@ test("a deletion needs two signatures, and a rejection needs a reason", async ({
 	const panel = page.getByRole("dialog");
 	await expect(panel.getByText("Deleting data needs a second approver.")).toBeVisible();
 
-	await panel.getByRole("button", { name: "Approve as Jane Doe (Manager)" }).click();
+	await panel.getByRole("button", { name: "Approve as Renee Castellanos (Manager)" }).click();
 	await expect(
 		panel.getByRole("button", { name: "Approve as Dana Whitfield (Senior Manager)" }),
 	).toBeVisible();
@@ -224,6 +224,17 @@ test("spend can be grouped four ways and walks from last month to this month", a
 	await expect(page.getByRole("rowheader", { name: "Glacier Instant Retrieval" })).toBeVisible();
 	await page.getByRole("tab", { name: "team" }).click();
 	await expect(page.getByRole("rowheader", { name: "No owner" })).toBeVisible();
+});
+
+test("the tab row fits its height, so no browser draws a scrollbar beside it", async ({ page }) => {
+	// Headless Chrome hides scrollbars, so measure the cause: content taller than the row.
+	for (const width of [1242, 390]) {
+		await page.setViewportSize({ width, height: 800 });
+		await open(page, "/unowned");
+		const nav = page.getByRole("navigation", { name: "Main" });
+		const extra = await nav.evaluate((n) => n.scrollHeight - n.clientHeight);
+		expect(extra).toBe(0);
+	}
 });
 
 const PAGES = [

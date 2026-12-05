@@ -10,7 +10,7 @@ import { PersonChip } from "#/components/app/person-chip";
 import { SpendBreakdown } from "#/components/app/spend-breakdown";
 import { SpendTrendChart } from "#/components/app/spend-trend-chart";
 import { SpendWalk } from "#/components/app/spend-walk";
-import { StatCard } from "#/components/app/stat-card";
+import { StatCard, StatStrip } from "#/components/app/stat-card";
 import { TieringCard } from "#/components/app/tiering-card";
 import { ToneBadge } from "#/components/app/tone-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
@@ -62,7 +62,7 @@ function Overview() {
 
 			<DemoTour />
 
-			<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+			<StatStrip>
 				<StatCard label="Monthly spend" value={usd(s.totalSpend)}>
 					<BudgetMeter spend={s.totalSpend} budget={s.totalBudget} />
 				</StatCard>
@@ -89,9 +89,9 @@ function Overview() {
 						{s.pendingRequests} cleanup requests to review
 					</Link>
 				</StatCard>
-			</div>
+			</StatStrip>
 
-			<div className="grid gap-5 lg:grid-cols-3">
+			<div className="grid items-start gap-5 lg:grid-cols-3">
 				<Panel
 					title="Spend over time"
 					description="Org-wide monthly S3 spend. This month is rolled up live from the datasets."
@@ -143,7 +143,7 @@ function Overview() {
 				</Panel>
 			</div>
 
-			<div className="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
+			<div className="grid items-start gap-5 lg:grid-cols-3 [&>*]:min-w-0">
 				<Panel
 					title="Why spend changed"
 					description="Every dollar of the change since last month, and the datasets behind it."
@@ -187,7 +187,7 @@ function Overview() {
 							return (
 								<TableRow key={m.id}>
 									<TableCell className="pl-6">
-										<PersonChip name={m.name} detail={m.team} />
+										<PersonChip name={m.name} team={{ managerId: m.id, name: m.team }} />
 									</TableCell>
 									<TableCell>
 										<BudgetMeter spend={spend} budget={m.budget} className="w-48" />

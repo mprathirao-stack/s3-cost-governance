@@ -7,7 +7,7 @@ import { PageHeader } from "#/components/app/page-header";
 import { Panel } from "#/components/app/panel";
 import { PersonChip } from "#/components/app/person-chip";
 import { SpendBarsChart } from "#/components/app/spend-bars-chart";
-import { StatCard } from "#/components/app/stat-card";
+import { StatCard, StatStrip } from "#/components/app/stat-card";
 import { ToneBadge } from "#/components/app/tone-badge";
 import { NotFound } from "#/components/site/not-found";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
@@ -60,7 +60,7 @@ function Team() {
 				aside={<ToneBadge {...budgetLabel(status.over)} />}
 			/>
 
-			<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+			<StatStrip>
 				<StatCard label="Team spend" value={usd(spend)}>
 					<BudgetMeter spend={spend} budget={manager.budget} />
 				</StatCard>
@@ -95,7 +95,7 @@ function Team() {
 						Review {manager.team}'s requests
 					</Link>
 				</StatCard>
-			</div>
+			</StatStrip>
 
 			<div className="grid gap-5 lg:grid-cols-3">
 				<Panel

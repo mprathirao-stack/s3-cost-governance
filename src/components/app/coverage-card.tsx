@@ -11,9 +11,9 @@ export function CoverageCard({ portfolio: p }: { portfolio: Portfolio }) {
 		{ label: "No owner", amount: unownedSpend(p), share: 1 - coverage, bar: "bg-chart-3" },
 	];
 	return (
-		<section className="rounded-3xl border bg-card p-6 shadow-sm">
-			<h2 className="font-semibold text-lg tracking-tight">Spend with an owner</h2>
-			<p className="mt-2 font-semibold text-3xl tabular-nums tracking-tight">{percent(coverage)}</p>
+		<section className="rounded-xl border bg-card p-5">
+			<h2 className="font-semibold text-[15px]">Spend with an owner</h2>
+			<p className="mt-1.5 font-semibold text-[1.75rem] tabular-nums tracking-tight">{percent(coverage)}</p>
 			<ul className="mt-4 space-y-3 text-sm">
 				{rows.map((r) => (
 					<li key={r.label}>

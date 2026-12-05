@@ -52,7 +52,6 @@ function PolicyPage() {
 					<Button
 						variant="outline"
 						size="sm"
-						className="rounded-full"
 						onClick={() => {
 							resetPolicy();
 							setRound((r) => r + 1);
