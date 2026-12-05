@@ -23,7 +23,8 @@ export function ViewAsMenu() {
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
 				<Button variant="outline" size="sm">
-					<span className="text-muted-foreground">Viewing as</span> {current?.name ?? "nobody"}
+					<span className="text-muted-foreground">Viewing as</span>{" "}
+					{current ? <PersonChip name={current.name} size="xs" /> : "nobody"}
 					<ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
 				</Button>
 			</DropdownMenuTrigger>
@@ -41,7 +42,7 @@ export function ViewAsMenu() {
 				>
 					{portfolio.managers.map((m) => (
 						<DropdownMenuRadioItem key={m.id} value={m.id}>
-							<PersonChip name={m.name} detail={m.team} />
+							<PersonChip name={m.name} team={{ managerId: m.id, name: m.team }} />
 						</DropdownMenuRadioItem>
 					))}
 				</DropdownMenuRadioGroup>

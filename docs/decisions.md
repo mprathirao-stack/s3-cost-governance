@@ -109,3 +109,24 @@ person is cast as a fictional employee; each team has a two-letter key in its ow
 project key in an issue tracker. The app has its own logo; AWS's unaltered S3 icon appears only
 beside the words "Amazon S3", to name the data source. Trade-off: it departs from the house style
 other projects share.
+
+**D20. One mark sets the palette.** The app's logo is an iceberg generated on a local image model:
+most stored data is cold, below the waterline, and Glacier is one of the storage classes. Its
+colours run the interface. The navy sky is the header, the cyan waterline marks the active tab, and
+ocean blue is the accent. The three water bands are the storage classes, warm to cold (Standard,
+Infrequent Access, Glacier), so the "Data by last read" chart and every storage-class list show
+where the policy puts data of each age, instead of painting the oldest bar red. Trade-off: the oldest
+bar no longer shouts "delete me"; the panel's heading says it in words instead.
+
+**D21. TanStack Form around the zod schemas.** Every input was already checked with zod; each form
+kept its own text, error and "sent" state by hand. TanStack Form now holds that state, runs the
+same zod schemas (typed text in, a checked number out) as you type or when you submit, and
+reports errors through one shared field-error component. Inputs that apply as you type (budgets,
+policy rules) apply from a listener only once the value is valid. The rules can still refuse a
+valid number (retention not shorter than today, Glacier before Infrequent Access); that message
+shows in the same place. Trade-off: one more library (MIT, about 13 kB gzipped) for five small forms.
+
+**D22. Say "proof of concept" on every page.** Realistic names, photos and a logo make the demo
+look real, so the bar under the header now leads with "Proof of concept" and "Synthetic data … Not
+connected to AWS", and a footer on every page says the company, people, photos, datasets and
+dollars are all made up, with the AWS trademark note. A browser test checks both stay there.

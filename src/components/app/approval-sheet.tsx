@@ -124,7 +124,10 @@ function SheetBody({ request: r }: { request: Approval }) {
 								className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full bg-border"
 							/>
 							<p>
-								<span className="font-medium">{e.who}</span> {e.what.toLowerCase()}
+								<span className="font-medium">
+									<PersonChip name={e.who} size="xs" />
+								</span>{" "}
+								{e.what.toLowerCase()}
 								<span className="text-muted-foreground"> · {e.on}</span>
 							</p>
 							{e.note && <p className="mt-0.5 text-muted-foreground">“{e.note}”</p>}

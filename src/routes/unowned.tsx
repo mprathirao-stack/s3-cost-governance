@@ -4,6 +4,7 @@ import { ClaimForm } from "#/components/app/claim-form";
 import { useDemo } from "#/components/app/demo";
 import { PageHeader } from "#/components/app/page-header";
 import { Panel } from "#/components/app/panel";
+import { PersonChip } from "#/components/app/person-chip";
 import { ToneBadge } from "#/components/app/tone-badge";
 import { daysAgo, percent, tb, usd } from "#/lib/format";
 import { getEmployee, getManager, ownershipCoverage, tieringPlan, unownedSpend } from "#/lib/rules";
@@ -40,7 +41,7 @@ function Unowned() {
 						{claimed.map((c) => (
 							<li key={c.prefixId}>
 								<span className="font-medium">{c.name}</span> now belongs to{" "}
-								{getEmployee(p, c.employeeId).name}.{" "}
+								<PersonChip name={getEmployee(p, c.employeeId).name} size="xs" />.{" "}
 								<Link
 									to="/datasets/$datasetId"
 									params={{ datasetId: c.prefixId }}

@@ -35,7 +35,8 @@ test("overview → team → person shows an overdue review escalating", async ({
 	await page.getByRole("link", { name: "Datasets: Sam Patel" }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("Sam Patel");
 	await expect(page.getByRole("heading", { name: "Review overdue: escalating" })).toBeVisible();
-	await expect(page.getByText("CEO:")).toBeVisible();
+	// The chain climbs to the CEO: each step is a face, a name and a role.
+	await expect(page.getByRole("listitem").filter({ hasText: "CEO" })).toContainText("Chris Anderson");
 });
 
 test("approving a request updates the queue and the pending count", async ({ page }) => {
@@ -283,3 +284,13 @@ for (const path of [
 		expect(sideways).toBe(0);
 	});
 }
+
+test("every page says it's a proof of concept on synthetic data", async ({ page }) => {
+	for (const path of ["/", "/approvals", "/datasets/d1"]) {
+		await open(page, path);
+		await expect(page.getByRole("complementary", { name: "About this demo" })).toContainText(
+			"Proof of concept",
+		);
+		await expect(page.getByRole("contentinfo")).toContainText("Everything in it is synthetic");
+	}
+});
