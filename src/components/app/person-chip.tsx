@@ -1,20 +1,30 @@
-import { Avatar, AvatarFallback } from "#/components/ui/avatar";
+import { TeamMark } from "#/components/app/team-mark";
+import { Avatar, AvatarFallback, AvatarImage } from "#/components/ui/avatar";
+import { photoFor } from "#/lib/people";
 import { initials } from "#/lib/tones";
 import { cn } from "#/lib/utils";
 
-/** A person's initials and name; the name is the label, the avatar is decoration. */
+/**
+ * A person's headshot and name; the name is the label, the photo is decoration. Initials show
+ * while the photo loads or if there isn't one. Pass `team` to show the team's mark beside it.
+ */
 export function PersonChip({
 	name,
 	detail,
+	team,
 	size = "sm",
 }: {
 	name: string;
 	detail?: string;
+	/** The team this person leads or belongs to; shown as a mark before `detail`. */
+	team?: { managerId: string; name: string };
 	size?: "sm" | "lg";
 }) {
+	const photo = photoFor(name);
 	return (
 		<span className="inline-flex min-w-0 items-center gap-2.5">
 			<Avatar aria-hidden="true" className={cn(size === "lg" ? "size-11" : "size-7")}>
+				{photo && <AvatarImage src={photo} alt="" />}
 				<AvatarFallback
 					className={cn("bg-muted font-semibold text-foreground", size === "lg" ? "text-sm" : "text-[11px]")}
 				>
@@ -23,7 +33,12 @@ export function PersonChip({
 			</Avatar>
 			<span className="min-w-0">
 				<span className="block truncate font-medium">{name}</span>
-				{detail && <span className="block truncate text-muted-foreground text-xs">{detail}</span>}
+				{(detail || team) && (
+					<span className="flex items-center gap-1.5 truncate text-muted-foreground text-xs">
+						{team && <TeamMark managerId={team.managerId} team={team.name} size="xs" />}
+						{detail ?? team?.name}
+					</span>
+				)}
 			</span>
 		</span>
 	);

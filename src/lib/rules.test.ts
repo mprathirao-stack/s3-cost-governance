@@ -131,7 +131,7 @@ describe("escalationChain", () => {
 			"VP",
 			"CEO",
 		]);
-		expect(escalationChain(p, "m1")[0]?.name).toBe("Jane Doe");
+		expect(escalationChain(p, "m1")[0]?.name).toBe("Renee Castellanos");
 	});
 });
 
@@ -277,7 +277,9 @@ describe("decideApproval", () => {
 		const next = decideApproval(p, p.approvals, "ar1", "approved");
 		const ar1 = next.find((a) => a.id === "ar1");
 		expect(ar1?.status).toBe("approved");
-		expect(ar1?.decisions).toEqual([{ role: "Manager", by: "Jane Doe", on: p.asOf, decision: "approved" }]);
+		expect(ar1?.decisions).toEqual([
+			{ role: "Manager", by: "Renee Castellanos", on: p.asOf, decision: "approved" },
+		]);
 		expect(p.approvals.find((a) => a.id === "ar1")?.status).toBe("pending");
 	});
 
@@ -289,7 +291,7 @@ describe("decideApproval", () => {
 		const ar2 = twice.find((a) => a.id === "ar2");
 		expect(ar2?.status).toBe("approved");
 		expect(ar2?.decisions.map((d) => `${d.role}: ${d.by}`)).toEqual([
-			"Manager: Jane Doe",
+			"Manager: Renee Castellanos",
 			"Senior Manager: Dana Whitfield",
 		]);
 		expect(ar2?.decisions[1]?.comment).toBe("Checked with security.");
@@ -554,7 +556,7 @@ describe("ownership", () => {
 describe("approval chain", () => {
 	it("needs only the manager for a small change", () => {
 		expect(approvalSteps(p, approval("ar1")).map((s) => [s.role, s.name, s.state])).toEqual([
-			["Manager", "Jane Doe", "waiting"],
+			["Manager", "Renee Castellanos", "waiting"],
 		]);
 		expect(seniorReason(p, approval("ar1"))).toBeNull();
 	});
@@ -575,7 +577,7 @@ describe("approval chain", () => {
 
 	it("shows a decided request as it was decided, whatever the policy says now", () => {
 		expect(approvalSteps(p, approval("ar5")).map((s) => [s.name, s.state])).toEqual([
-			["Jane Doe", "rejected"],
+			["Renee Castellanos", "rejected"],
 		]);
 	});
 

@@ -71,9 +71,7 @@ export function RetentionProposal({ dataset }: { dataset: Dataset }) {
 					<span className="font-semibold text-brand tabular-nums">{usd(preview)}/mo</span>
 				</p>
 			</div>
-			<Button type="submit" className="rounded-full px-5">
-				Send for approval
-			</Button>
+			<Button type="submit">Send for approval</Button>
 			{error && (
 				<p id={`${inputId}-error`} role="alert" className="text-destructive text-sm">
 					{error}

@@ -25,7 +25,7 @@ export function TierProposal({ dataset }: { dataset: Dataset }) {
 			</p>
 			{plan ? (
 				<>
-					<ul className="divide-y rounded-2xl border">
+					<ul className="divide-y rounded-lg border">
 						{plan.moves.map((m) => (
 							<li key={m.to} className="flex items-center justify-between gap-4 px-4 py-3">
 								<span>
@@ -40,7 +40,6 @@ export function TierProposal({ dataset }: { dataset: Dataset }) {
 					</ul>
 					<p className="text-muted-foreground">{plan.because}</p>
 					<Button
-						className="rounded-full px-5"
 						onClick={() => {
 							try {
 								proposeTier(dataset.id);

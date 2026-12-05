@@ -92,7 +92,7 @@ function SheetBody({ request: r }: { request: Approval }) {
 					Approval chain
 				</h3>
 				<ol className="space-y-2">
-					<li className="flex items-center justify-between gap-3 rounded-2xl border bg-muted/40 px-4 py-3">
+					<li className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-3">
 						<PersonChip name={employee.name} detail="Requested" />
 						<StepIcon state="approved" />
 					</li>
@@ -100,7 +100,7 @@ function SheetBody({ request: r }: { request: Approval }) {
 						<li
 							key={s.role}
 							className={cn(
-								"flex items-center justify-between gap-3 rounded-2xl border px-4 py-3",
+								"flex items-center justify-between gap-3 rounded-lg border px-4 py-3",
 								s.state === "waiting" && "border-brand/40 bg-brand/5",
 							)}
 						>
@@ -157,10 +157,10 @@ function SheetBody({ request: r }: { request: Approval }) {
 						</p>
 					)}
 					<div className="flex flex-wrap justify-end gap-2">
-						<Button variant="outline" className="rounded-full" onClick={() => act("rejected")}>
+						<Button variant="outline" onClick={() => act("rejected")}>
 							Reject
 						</Button>
-						<Button className="rounded-full px-5" onClick={() => act("approved")}>
+						<Button onClick={() => act("approved")}>
 							Approve as {step.name} ({step.role})
 						</Button>
 					</div>
