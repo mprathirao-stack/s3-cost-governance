@@ -7,7 +7,8 @@ const tab =
 	"relative py-3 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-sm [&.active]:font-medium [&.active]:text-foreground [&.active]:after:absolute [&.active]:after:inset-x-0 [&.active]:after:-bottom-px [&.active]:after:h-0.5 [&.active]:after:bg-brand";
 
 export function SiteHeader() {
-	const { approvals, viewAs } = useDemo();
+	const { approvals, viewAs, portfolio } = useDemo();
+	const unowned = portfolio.unowned.length;
 	const pending = approvals.filter((a) => a.status === "pending").length;
 
 	return (
@@ -55,6 +56,18 @@ export function SiteHeader() {
 								<span className="sr-only"> pending</span>
 							</span>
 						)}
+					</Link>
+					<Link to="/unowned" className={tab}>
+						Unowned
+						{unowned > 0 && (
+							<span className="ml-1.5 rounded-full bg-chart-3/20 px-1.5 py-0.5 font-semibold text-[11px] text-foreground tabular-nums">
+								{unowned}
+								<span className="sr-only"> without an owner</span>
+							</span>
+						)}
+					</Link>
+					<Link to="/policy" className={tab}>
+						Policy
 					</Link>
 				</nav>
 			</div>

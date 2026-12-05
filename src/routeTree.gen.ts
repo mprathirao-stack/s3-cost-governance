@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApprovalsRouteImport } from './routes/approvals'
 import { Route as BudgetsRouteImport } from './routes/budgets'
 import { Route as HealthRouteImport } from './routes/health'
+import { Route as PolicyRouteImport } from './routes/policy'
+import { Route as UnownedRouteImport } from './routes/unowned'
 import { Route as ApiTeamsRouteImport } from './routes/api.teams'
 import { Route as DatasetsDatasetIdRouteImport } from './routes/datasets.$datasetId'
 import { Route as PeopleEmployeeIdRouteImport } from './routes/people.$employeeId'
@@ -36,6 +38,16 @@ const BudgetsRoute = BudgetsRouteImport.update({
 const HealthRoute = HealthRouteImport.update({
   id: '/health',
   path: '/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PolicyRoute = PolicyRouteImport.update({
+  id: '/policy',
+  path: '/policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnownedRoute = UnownedRouteImport.update({
+  id: '/unowned',
+  path: '/unowned',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTeamsRoute = ApiTeamsRouteImport.update({
@@ -64,6 +76,8 @@ export interface FileRoutesByFullPath {
   '/approvals': typeof ApprovalsRoute
   '/budgets': typeof BudgetsRoute
   '/health': typeof HealthRoute
+  '/policy': typeof PolicyRoute
+  '/unowned': typeof UnownedRoute
   '/api/teams': typeof ApiTeamsRoute
   '/datasets/$datasetId': typeof DatasetsDatasetIdRoute
   '/people/$employeeId': typeof PeopleEmployeeIdRoute
@@ -74,6 +88,8 @@ export interface FileRoutesByTo {
   '/approvals': typeof ApprovalsRoute
   '/budgets': typeof BudgetsRoute
   '/health': typeof HealthRoute
+  '/policy': typeof PolicyRoute
+  '/unowned': typeof UnownedRoute
   '/api/teams': typeof ApiTeamsRoute
   '/datasets/$datasetId': typeof DatasetsDatasetIdRoute
   '/people/$employeeId': typeof PeopleEmployeeIdRoute
@@ -85,6 +101,8 @@ export interface FileRoutesById {
   '/approvals': typeof ApprovalsRoute
   '/budgets': typeof BudgetsRoute
   '/health': typeof HealthRoute
+  '/policy': typeof PolicyRoute
+  '/unowned': typeof UnownedRoute
   '/api/teams': typeof ApiTeamsRoute
   '/datasets/$datasetId': typeof DatasetsDatasetIdRoute
   '/people/$employeeId': typeof PeopleEmployeeIdRoute
@@ -97,6 +115,8 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/budgets'
     | '/health'
+    | '/policy'
+    | '/unowned'
     | '/api/teams'
     | '/datasets/$datasetId'
     | '/people/$employeeId'
@@ -107,6 +127,8 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/budgets'
     | '/health'
+    | '/policy'
+    | '/unowned'
     | '/api/teams'
     | '/datasets/$datasetId'
     | '/people/$employeeId'
@@ -117,6 +139,8 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/budgets'
     | '/health'
+    | '/policy'
+    | '/unowned'
     | '/api/teams'
     | '/datasets/$datasetId'
     | '/people/$employeeId'
@@ -128,6 +152,8 @@ export interface RootRouteChildren {
   ApprovalsRoute: typeof ApprovalsRoute
   BudgetsRoute: typeof BudgetsRoute
   HealthRoute: typeof HealthRoute
+  PolicyRoute: typeof PolicyRoute
+  UnownedRoute: typeof UnownedRoute
   ApiTeamsRoute: typeof ApiTeamsRoute
   DatasetsDatasetIdRoute: typeof DatasetsDatasetIdRoute
   PeopleEmployeeIdRoute: typeof PeopleEmployeeIdRoute
@@ -162,6 +188,20 @@ declare module '@tanstack/react-router' {
       path: '/health'
       fullPath: '/health'
       preLoaderRoute: typeof HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/policy': {
+      id: '/policy'
+      path: '/policy'
+      fullPath: '/policy'
+      preLoaderRoute: typeof PolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unowned': {
+      id: '/unowned'
+      path: '/unowned'
+      fullPath: '/unowned'
+      preLoaderRoute: typeof UnownedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/teams': {
@@ -200,6 +240,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApprovalsRoute: ApprovalsRoute,
   BudgetsRoute: BudgetsRoute,
   HealthRoute: HealthRoute,
+  PolicyRoute: PolicyRoute,
+  UnownedRoute: UnownedRoute,
   ApiTeamsRoute: ApiTeamsRoute,
   DatasetsDatasetIdRoute: DatasetsDatasetIdRoute,
   PeopleEmployeeIdRoute: PeopleEmployeeIdRoute,

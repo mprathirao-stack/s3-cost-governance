@@ -1,13 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { BudgetMeter } from "#/components/app/budget-meter";
+import { CoverageCard } from "#/components/app/coverage-card";
 import { useDemo } from "#/components/app/demo";
 import { DemoTour } from "#/components/app/demo-tour";
 import { PageHeader } from "#/components/app/page-header";
 import { Panel } from "#/components/app/panel";
 import { PersonChip } from "#/components/app/person-chip";
+import { SpendBreakdown } from "#/components/app/spend-breakdown";
 import { SpendTrendChart } from "#/components/app/spend-trend-chart";
+import { SpendWalk } from "#/components/app/spend-walk";
 import { StatCard } from "#/components/app/stat-card";
+import { TieringCard } from "#/components/app/tiering-card";
 import { ToneBadge } from "#/components/app/tone-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { signedUsd, usd } from "#/lib/format";
@@ -20,7 +24,6 @@ import {
 	managerSpend,
 	orgSummary,
 	ownerOf,
-	POLICY,
 	pendingSavings,
 	spendTrend,
 } from "#/lib/rules";
@@ -51,7 +54,7 @@ function Overview() {
 				title={`S3 spend is ${usd(s.totalSpend)} a month`}
 				lead={
 					org.over
-						? `${usd(org.delta)} over the combined team budgets. ${s.overBudgetTeams} of ${p.managers.length} teams are over.`
+						? `${usd(org.delta)} over the combined team budgets, ${usd(s.unownedSpend)} of it with no owner. ${s.overBudgetTeams} of ${p.managers.length} teams are over.`
 						: `Within the combined team budgets, with ${usd(-org.delta)} to spare.`
 				}
 				aside={<ToneBadge {...budgetLabel(org.over)} />}
@@ -75,7 +78,7 @@ function Overview() {
 					value={s.overdueReviews}
 					emphasis={s.overdueReviews > 0 ? "critical" : undefined}
 				>
-					People who haven't reviewed their storage in {POLICY.reviewDueDays} days. Each one escalates.
+					People who haven't reviewed their storage in {p.policy.reviewDueDays} days. Each one escalates.
 				</StatCard>
 				<StatCard label="Savings awaiting a decision" value={`${usd(s.pendingSavings)}/mo`} emphasis="brand">
 					<Link
@@ -139,6 +142,27 @@ function Overview() {
 					</ul>
 				</Panel>
 			</div>
+
+			<div className="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
+				<Panel
+					title="Why spend changed"
+					description="Every dollar of the change since last month, and the datasets behind it."
+					className="lg:col-span-2"
+				>
+					<SpendWalk portfolio={p} />
+				</Panel>
+				<div className="grid gap-5">
+					<CoverageCard portfolio={p} />
+					<TieringCard portfolio={p} />
+				</div>
+			</div>
+
+			<Panel
+				title="Where the money goes"
+				description="This month's spend, grouped the way you need it, with the change since last month."
+			>
+				<SpendBreakdown portfolio={p} />
+			</Panel>
 
 			<Panel title="Teams" description="Each manager's spend against the budget finance gave them." flush>
 				<Table>
