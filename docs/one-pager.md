@@ -24,9 +24,11 @@ goes over budget, nobody can say which datasets caused it or what would bring it
 
 ## Scope
 
-**In:** attribution (dataset → owner → manager → org), budgets and variance, over-allocation,
-suggested action per dataset, retention proposals, the approvals queue, overdue reviews with
-escalation, forecast review notes. Synthetic data; changes stay in the browser.
+**In:** attribution (dataset → owner → manager → org), unowned storage and claiming it, budgets
+and variance, over-allocation, the month-over-month spend walk and spikes, suggested action per
+dataset with its reason, storage-class tiering, retention proposals, the approvals queue with a
+two-step chain and audit trail, an editable policy, overdue reviews with escalation, forecast
+review notes. Synthetic data; changes stay in the browser.
 
 **Not now:** real AWS data, saving to a database, sign-in and roles, notifications, automatic
 deletion. See [`roadmap.md`](roadmap.md).
