@@ -30,7 +30,12 @@ function Budgets() {
 
 			<Panel title="Spend vs budget" description="This month, by team.">
 				<BudgetChart
-					data={p.managers.map((m) => ({ team: m.team, spend: managerSpend(p, m.id), budget: m.budget }))}
+					data={p.managers.map((m) => ({
+						team: m.team,
+						managerId: m.id,
+						spend: managerSpend(p, m.id),
+						budget: m.budget,
+					}))}
 				/>
 			</Panel>
 

@@ -1,15 +1,24 @@
-import { useId, useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import { useId } from "react";
 import { z } from "zod";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { errorText } from "#/lib/form-errors";
 import { useDemo } from "./demo";
+import { FieldError } from "./field-error";
 
-const Budget = z.coerce
+const Budget = z
 	.number({ error: "Enter an amount in dollars." })
 	.nonnegative("A budget can't be negative.")
 	.max(10_000_000, "That's more than this demo allows.");
 
-/** One editable budget: valid amounts apply as you type, invalid ones say why and change nothing. */
+/** What's typed in the box: text, checked as a dollar amount. */
+const BudgetField = z.string().trim().min(1, "Enter an amount in dollars.").transform(Number).pipe(Budget);
+
+/**
+ * One editable budget. TanStack Form checks each keystroke with the zod schema; a listener applies
+ * the amount only when it's valid, so an invalid one says why and changes nothing.
+ */
 export function BudgetInput({
 	managerId,
 	label,
@@ -20,49 +29,53 @@ export function BudgetInput({
 	value: number;
 }) {
 	const { setBudget } = useDemo();
-	const [text, setText] = useState(String(value));
-	const [error, setError] = useState<string | null>(null);
 	const id = useId();
+	const form = useForm({ defaultValues: { budget: String(value) } });
 
 	return (
-		<div>
-			<Label htmlFor={id} className="sr-only">
-				{label}
-			</Label>
-			<div className="relative w-36">
-				<span
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-muted-foreground text-sm"
-				>
-					$
-				</span>
-				<Input
-					id={id}
-					type="number"
-					inputMode="numeric"
-					min={0}
-					step={1000}
-					value={text}
-					className="pl-6 tabular-nums"
-					aria-invalid={error ? true : undefined}
-					aria-describedby={error ? `${id}-error` : undefined}
-					onChange={(e) => {
-						setText(e.target.value);
-						const parsed = Budget.safeParse(e.target.value === "" ? Number.NaN : e.target.value);
-						if (parsed.success) {
-							setBudget(managerId, parsed.data);
-							setError(null);
-						} else {
-							setError(parsed.error.issues[0]?.message ?? "Check the amount.");
-						}
-					}}
-				/>
-			</div>
-			{error && (
-				<p id={`${id}-error`} role="alert" className="mt-1 text-destructive text-xs">
-					{error}
-				</p>
-			)}
-		</div>
+		<form.Field
+			name="budget"
+			validators={{ onChange: BudgetField }}
+			listeners={{
+				onChange: ({ value: text }) => {
+					const parsed = BudgetField.safeParse(text);
+					if (parsed.success) setBudget(managerId, parsed.data);
+				},
+			}}
+		>
+			{(field) => {
+				const message = errorText(field.state.meta.errors);
+				return (
+					<div>
+						<Label htmlFor={id} className="sr-only">
+							{label}
+						</Label>
+						<div className="relative w-36">
+							<span
+								aria-hidden="true"
+								className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-muted-foreground text-sm"
+							>
+								$
+							</span>
+							<Input
+								id={id}
+								name={field.name}
+								type="number"
+								inputMode="numeric"
+								min={0}
+								step={1000}
+								value={field.state.value}
+								onBlur={field.handleBlur}
+								onChange={(e) => field.handleChange(e.target.value)}
+								className="pl-6 tabular-nums"
+								aria-invalid={message ? true : undefined}
+								aria-describedby={message ? `${id}-error` : undefined}
+							/>
+						</div>
+						<FieldError id={`${id}-error`} message={message} className="mt-1" />
+					</div>
+				);
+			}}
+		</form.Field>
 	);
 }

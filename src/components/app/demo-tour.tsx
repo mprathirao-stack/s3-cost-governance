@@ -4,6 +4,8 @@ import { Button } from "#/components/ui/button";
 import { focusMainHeading } from "#/lib/focus";
 import { tourStops } from "#/lib/rules";
 import { useDemo } from "./demo";
+import { PersonChip } from "./person-chip";
+import { TeamMark } from "./team-mark";
 
 /**
  * A first-visit guide on the overview: what the app is for and three things to try. Closing it
@@ -36,8 +38,9 @@ export function DemoTour() {
 				New here? Three things to try
 			</h2>
 			<p className="mt-1 max-w-3xl text-muted-foreground text-sm">
-				A storage cost review for a made-up company: every dollar of S3 spend is traced from a dataset to its
-				owner, their manager and the org, and checked against budget.
+				A proof of concept on synthetic data: a storage cost review for a made-up company, where every dollar
+				of S3 spend is traced from a dataset to its owner, their manager and the org, and checked against
+				budget.
 			</p>
 			<ol className="mt-4 grid gap-3 text-sm md:grid-cols-3">
 				<li className="rounded-lg bg-card p-4">
@@ -45,7 +48,12 @@ export function DemoTour() {
 					{overBudgetTeam ? (
 						<>
 							Open{" "}
-							<Link to="/teams/$managerId" params={{ managerId: overBudgetTeam.id }} className={link}>
+							<Link
+								to="/teams/$managerId"
+								params={{ managerId: overBudgetTeam.id }}
+								className={`${link} inline-flex items-center gap-1.5 align-middle`}
+							>
+								<TeamMark managerId={overBudgetTeam.id} team={overBudgetTeam.team} size="xs" />
 								{overBudgetTeam.team}
 							</Link>
 							, the team furthest over budget, and see whose datasets cause it.
@@ -59,7 +67,7 @@ export function DemoTour() {
 					{overdueReview ? (
 						<>
 							<Link to="/people/$employeeId" params={{ employeeId: overdueReview.id }} className={link}>
-								{overdueReview.name}
+								<PersonChip name={overdueReview.name} size="xs" />
 							</Link>{" "}
 							missed the monthly storage review, so it goes up the reporting chain.
 						</>
