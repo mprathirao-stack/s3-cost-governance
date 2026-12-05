@@ -10,19 +10,28 @@ const asOfLabel = (iso: string) =>
 		timeZone: "UTC",
 	});
 
-/** Says plainly that this is a demo on made-up data, and lets people undo their changes. */
+/**
+ * Says plainly, on every page, that this is a proof of concept on made-up data and not connected
+ * to anything real, and lets people undo their changes.
+ */
 export function DemoNotice() {
 	const { portfolio, changed, reset } = useDemo();
 	return (
-		<aside aria-label="About this demo" className="border-b bg-muted/40">
+		<aside aria-label="About this demo" className="border-chart-3/40 border-b bg-chart-3/12">
 			<div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-6 py-2 text-muted-foreground text-xs">
-				<span className="inline-flex items-center gap-1.5">
-					{/* AWS's own architecture icon, unaltered, beside the plain-text name it stands for. */}
-					<img src="/brands/amazon-s3.svg" alt="" width={24} height={24} className="rounded-[3px]" />
-					<span className="font-medium text-foreground">Amazon S3 spend</span>
+				<span className="rounded-md border border-chart-3/60 bg-background px-1.5 py-0.5 font-semibold text-[11px] text-foreground uppercase tracking-wide">
+					Proof of concept
 				</span>
-				<span>· synthetic data for a fictional company, as of {asOfLabel(portfolio.asOf)}</span>
-				<span className="hidden sm:inline">· changes stay in this browser tab</span>
+				<span className="text-foreground">
+					<span className="font-medium">Synthetic data:</span> a fictional company, made-up people and
+					numbers, as of {asOfLabel(portfolio.asOf)}. Not connected to AWS.
+				</span>
+				<span className="hidden items-center gap-1.5 md:inline-flex">
+					·{/* AWS's own architecture icon, unaltered, beside the plain-text name it stands for. */}
+					<img src="/brands/amazon-s3.svg" alt="" width={24} height={24} className="rounded-[3px]" />
+					Modelled on Amazon S3 storage pricing
+				</span>
+
 				{changed && (
 					<Button
 						variant="link"
