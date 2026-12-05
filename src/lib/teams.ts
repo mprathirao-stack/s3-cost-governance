@@ -26,3 +26,9 @@ export function teamColor(managerId: string) {
 	const index = Number.isFinite(n) && n > 0 ? (n - 1) % COLORS.length : 0;
 	return COLORS[index] ?? COLORS[0];
 }
+
+/** Teams with an icon (generated in the iceberg mark's style), by manager id. */
+const ICONS = new Set(["m1", "m2", "m3", "m4", "m5", "m6"]);
+
+/** The URL of a team's icon, or undefined if it has none (then the key on its colour is shown). */
+export const teamIcon = (managerId: string) => (ICONS.has(managerId) ? `/teams/${managerId}.png` : undefined);
