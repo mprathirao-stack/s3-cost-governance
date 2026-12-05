@@ -69,7 +69,7 @@ Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
 - **Interactive:** claim unowned storage, request a storage class change, approve or reject with a
   comment, propose a retention change, edit budgets and every policy line; every number and
   status updates at once. Changes stay in your browser tab, and "Reset the demo" puts everything back.
-- **Quality:** 105 unit tests on the rules, data model and CSV export, 47 browser tests (Playwright)
+- **Quality:** 111 unit tests on the rules, data model, CSV export and team marks, 48 browser tests (Playwright)
   that click through the workflows and check accessibility with axe in light and dark mode. Lint,
   strict types and a production build run on every push.
 
@@ -89,7 +89,7 @@ All numbers come from made-up data. They show the rules work, not how a real com
 ## Tech stack
 
 TypeScript (strict) · React 19 · TanStack Start and Router · Tailwind CSS · shadcn/ui and Recharts ·
-zod · Cloudflare Workers · Bun · Biome · Playwright and axe
+zod · Cloudflare Workers · Bun · Biome · Playwright and axe · IBM Plex type
 
 ## Run it in 60 seconds
 
@@ -203,6 +203,15 @@ exports, save decisions in a database with sign-in by role, and reminder emails 
 - [`docs/roadmap.md`](docs/roadmap.md): milestones
 - [`docs/resume-and-linkedin.md`](docs/resume-and-linkedin.md): résumé bullet and LinkedIn blurb
 
+## Credits
+
+- Type: [IBM Plex](https://github.com/IBM/plex) Sans and Mono, SIL Open Font License.
+- Headshots: AI-generated portraits of fictional people, made for this demo. They are not photos
+  of real people.
+- The Amazon S3 icon is AWS's architecture icon, shown unaltered to name the data source. Amazon
+  S3 and AWS are trademarks of Amazon.com, Inc. or its affiliates. This project is not affiliated
+  with or endorsed by AWS.
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT for the code. See [LICENSE](LICENSE).
