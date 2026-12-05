@@ -10,8 +10,10 @@ const open = async (page: Page, path: string) => {
 
 test("the overview rolls spend up from the datasets", async ({ page }) => {
 	await open(page, "/");
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText("S3 spend is $698,056 a month");
-	await expect(page.getByText("$88,056 over the combined team budgets")).toBeVisible();
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("S3 spend is $730,056 a month");
+	await expect(
+		page.getByText("$120,056 over the combined team budgets, $32,000 of it with no owner"),
+	).toBeVisible();
 	await expect(page.getByRole("link", { name: /^Open team/ })).toHaveCount(6);
 });
 
@@ -41,8 +43,12 @@ test("approving a request updates the queue and the pending count", async ({ pag
 	const nav = page.getByRole("navigation", { name: "Main" });
 	await expect(nav.getByRole("link", { name: /Approvals\s*5 pending/ })).toBeVisible();
 
-	await page.getByRole("button", { name: "Approve nightly-backups" }).click();
-	await expect(page.getByRole("button", { name: "Approve nightly-backups" })).toHaveCount(0);
+	await page.getByRole("button", { name: "Review nightly-backups" }).click();
+	const panel = page.getByRole("dialog");
+	await panel.getByRole("button", { name: "Approve as Jane Doe (Manager)" }).click();
+	await expect(panel.getByText("This request is approved")).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: "Review nightly-backups" })).toHaveCount(0);
 	await expect(nav.getByRole("link", { name: /Approvals\s*4 pending/ })).toBeVisible();
 	await expect(page.getByText("4 waiting for a decision")).toBeVisible();
 });
@@ -55,7 +61,7 @@ test("an owner proposes shorter retention and it reaches the approvals queue", a
 	await page.getByRole("button", { name: "Send for approval" }).click();
 
 	await page.getByRole("link", { name: "approvals queue" }).click();
-	await expect(page.getByRole("button", { name: "Approve campaign-perf-analytics" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Review campaign-perf-analytics" })).toBeVisible();
 });
 
 test("a proposal that isn't shorter is refused with a reason", async ({ page }) => {
@@ -121,8 +127,8 @@ test("a manager's link opens only their team's requests, and the queue downloads
 	await open(page, "/teams/m2");
 	await page.getByRole("link", { name: /^Review .*'s requests$/ }).click();
 	await expect(page).toHaveURL(/team=m2/);
-	await expect(page.getByRole("button", { name: /^Approve / })).toHaveCount(1);
-	await expect(page.getByRole("button", { name: "Approve legacy-reports-backup" })).toBeVisible();
+	await expect(page.getByRole("button", { name: /^Review / })).toHaveCount(1);
+	await expect(page.getByRole("button", { name: "Review legacy-reports-backup" })).toBeVisible();
 
 	const download = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Download CSV" }).click();
@@ -157,7 +163,80 @@ test("keyboard focus lands on the page heading when the pressed button disappear
 	await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
-const PAGES = ["/", "/teams/m1", "/people/e3", "/datasets/d1", "/budgets", "/approvals"];
+test("a deletion needs two signatures, and a rejection needs a reason", async ({ page }) => {
+	await open(page, "/approvals?status=pending&request=ar2");
+	const panel = page.getByRole("dialog");
+	await expect(panel.getByText("Deleting data needs a second approver.")).toBeVisible();
+
+	await panel.getByRole("button", { name: "Approve as Jane Doe (Manager)" }).click();
+	await expect(
+		panel.getByRole("button", { name: "Approve as Dana Whitfield (Senior Manager)" }),
+	).toBeVisible();
+
+	await panel.getByRole("button", { name: "Reject" }).click();
+	await expect(panel.getByRole("alert")).toContainText("Say why");
+	await panel.getByLabel(/Comment/).fill("Audit still reads these partitions.");
+	await panel.getByRole("button", { name: "Reject" }).click();
+	await expect(panel.getByText("This request is rejected")).toBeVisible();
+	await expect(panel.getByText("“Audit still reads these partitions.”")).toBeVisible();
+});
+
+test("an owner asks to move cold data to a cheaper storage class", async ({ page }) => {
+	await open(page, "/datasets/d3");
+	await expect(page.getByText("Recommended because")).toBeVisible();
+	await expect(page.getByRole("note")).toContainText("Move 30 TB to Infrequent Access");
+	await page.getByRole("button", { name: "Request this move" }).click();
+	await page.getByRole("link", { name: "approvals queue" }).click();
+	await page.getByLabel("Type").click();
+	await page.getByRole("option", { name: "Storage class change" }).click();
+	await expect(page.getByRole("button", { name: "Review nightly-backups" })).toBeVisible();
+});
+
+test("claiming unowned storage gives it an owner and raises coverage", async ({ page }) => {
+	await open(page, "/unowned");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("$32,000 a month has no owner");
+	await page.getByRole("button", { name: "Claim vendor-feed-landing" }).click();
+	await page.getByRole("link", { name: "Open vendor-feed-landing" }).click();
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("vendor-feed-landing");
+	await expect(page.getByText("Jamie Ortiz", { exact: true })).toBeVisible();
+
+	await page.getByRole("link", { name: "Overview" }).click();
+	await expect(page.getByText("$19,400/mo")).toBeVisible();
+});
+
+test("changing the policy changes the flags everywhere", async ({ page }) => {
+	await open(page, "/policy");
+	await page.getByLabel("Glacier after (days)").fill("50");
+	await expect(page.getByRole("alert")).toContainText("Keep it above the Infrequent Access line");
+
+	// nightly-backups was last read 92 days ago: past a 90-day line, short of a 100-day one
+	await page.getByLabel("Infrequent Access after (days)").fill("100");
+	await page.getByRole("link", { name: /^Approvals/ }).click();
+	await page.getByRole("link", { name: "nightly-backups" }).click();
+	await expect(page.getByText("Nothing to move")).toBeVisible();
+	await expect(page.getByRole("note")).not.toContainText("Cheaper storage class");
+});
+
+test("spend can be grouped four ways and walks from last month to this month", async ({ page }) => {
+	await open(page, "/");
+	await expect(page.getByText("$655,000")).toBeVisible();
+	await page.getByRole("tab", { name: "storage class" }).click();
+	await expect(page.getByRole("rowheader", { name: "Glacier Instant Retrieval" })).toBeVisible();
+	await page.getByRole("tab", { name: "team" }).click();
+	await expect(page.getByRole("rowheader", { name: "No owner" })).toBeVisible();
+});
+
+const PAGES = [
+	"/",
+	"/teams/m1",
+	"/people/e3",
+	"/datasets/d1",
+	"/budgets",
+	"/approvals",
+	"/approvals?request=ar5",
+	"/unowned",
+	"/policy",
+];
 
 for (const colorScheme of ["light", "dark"] as const) {
 	for (const path of PAGES) {
@@ -173,7 +252,17 @@ for (const colorScheme of ["light", "dark"] as const) {
 	}
 }
 
-for (const path of ["/", "/teams/m1", "/people/e1", "/datasets/d1", "/budgets", "/approvals"]) {
+for (const path of [
+	"/",
+	"/teams/m1",
+	"/people/e1",
+	"/datasets/d1",
+	"/budgets",
+	"/approvals",
+	"/approvals?request=ar2",
+	"/unowned",
+	"/policy",
+]) {
 	test(`on a phone, ${path} fits the screen with no sideways scrolling`, async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await open(page, path);
