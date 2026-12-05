@@ -71,7 +71,7 @@ export function ClaimForm({
 					</SelectContent>
 				</Select>
 			</div>
-			<Button type="submit" className="rounded-full px-5">
+			<Button type="submit">
 				Claim<span className="sr-only"> {prefix.name}</span>
 			</Button>
 			{error && (

@@ -93,10 +93,10 @@ function Person() {
 			{overdue && (
 				<section
 					aria-labelledby="escalating"
-					className="rounded-3xl border border-destructive/30 bg-destructive/5 p-6 md:flex md:items-start md:gap-10"
+					className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 md:flex md:items-start md:gap-10"
 				>
 					<div className="max-w-sm">
-						<h2 id="escalating" className="font-semibold text-lg tracking-tight">
+						<h2 id="escalating" className="font-semibold text-[15px]">
 							Review overdue: escalating
 						</h2>
 						<p className="mt-2 text-muted-foreground text-sm">

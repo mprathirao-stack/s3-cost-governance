@@ -22,7 +22,7 @@ export function ViewAsMenu() {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button variant="outline" size="sm" className="rounded-full">
+				<Button variant="outline" size="sm">
 					<span className="text-muted-foreground">Viewing as</span> {current?.name ?? "nobody"}
 					<ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
 				</Button>

@@ -35,7 +35,7 @@ function Unowned() {
 			/>
 
 			{claimed.length > 0 && (
-				<div role="status" className="rounded-3xl border border-brand/30 bg-brand/5 p-5 text-sm">
+				<div role="status" className="rounded-xl border border-brand/30 bg-brand/5 p-5 text-sm">
 					<ul className="space-y-1">
 						{claimed.map((c) => (
 							<li key={c.prefixId}>

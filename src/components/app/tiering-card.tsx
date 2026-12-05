@@ -8,9 +8,11 @@ export function TieringCard({ portfolio: p }: { portfolio: Portfolio }) {
 	const all = tieringOpportunities(p);
 	const total = all.reduce((t, x) => t + x.plan.savings, 0);
 	return (
-		<section className="rounded-3xl border bg-card p-6 shadow-sm">
-			<h2 className="font-semibold text-lg tracking-tight">Cheaper storage classes</h2>
-			<p className="mt-2 font-semibold text-3xl text-brand tabular-nums tracking-tight">{usd(total)}/mo</p>
+		<section className="rounded-xl border bg-card p-5">
+			<h2 className="font-semibold text-[15px]">Cheaper storage classes</h2>
+			<p className="mt-1.5 font-semibold text-[1.75rem] text-brand tabular-nums tracking-tight">
+				{usd(total)}/mo
+			</p>
 			<p className="mt-1 text-muted-foreground text-sm">
 				Estimated, across {all.length} datasets of cold data. Nothing gets deleted.
 			</p>

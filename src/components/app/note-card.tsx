@@ -19,7 +19,7 @@ export function NoteCard({ author, dataset }: { author: string; dataset: Dataset
 	const insight = datasetInsight(portfolio, dataset);
 
 	return (
-		<div className="rounded-2xl border p-4">
+		<div className="rounded-lg border p-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<span className="font-medium">{dataset.name}</span>
 				<ToneBadge tone={insight.tone} label={insight.label} />

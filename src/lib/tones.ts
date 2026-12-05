@@ -24,7 +24,7 @@ const TYPES: Record<ApprovalType, string> = {
 
 export const approvalTypeLabel = (type: ApprovalType) => TYPES[type];
 
-/** Initials for an avatar: "Jane Doe" → "JD", "Maya" → "M". */
+/** Initials for an avatar: "Renee Castellanos" → "RC", "Maya" → "M". */
 export const initials = (name: string) =>
 	name
 		.split(/\s+/)
