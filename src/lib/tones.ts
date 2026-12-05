@@ -1,4 +1,4 @@
-import type { ApprovalStatus, ApprovalType } from "./model";
+import type { ApprovalStatus, ApprovalType, StorageClass } from "./model";
 import type { Tone } from "./rules";
 
 /** The words and tone for each status, so every page labels the same thing the same way. */
@@ -32,3 +32,10 @@ export const initials = (name: string) =>
 		.slice(0, 2)
 		.map((part) => part[0]?.toUpperCase() ?? "")
 		.join("");
+
+/** Each storage class in its water colour from the iceberg mark: warm (Standard) to cold (Glacier). */
+export const TIER_COLOR: Record<StorageClass, string> = {
+	Standard: "var(--tier-standard)",
+	"Infrequent Access": "var(--tier-ia)",
+	"Glacier Instant Retrieval": "var(--tier-glacier)",
+};

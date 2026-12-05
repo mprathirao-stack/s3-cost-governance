@@ -13,8 +13,15 @@
 :root {
 	/* Type: IBM Plex (SIL Open Font License), self-hosted. Plex Mono for S3 paths and ids. */
 	--radius: 0.5rem;
-	/* Petrol blue: the one accent. Dark enough for small text on white (WCAG AA). */
-	--brand: oklch(0.47 0.09 220);
+	/* The palette comes from the iceberg mark: navy sky, a cyan waterline, ocean and deep water.
+	   Ocean blue is the one accent, dark enough for small text on white (WCAG AA). */
+	--brand: oklch(0.45 0.12 255);
+	--header: oklch(0.29 0.065 268); /* the sky above the iceberg */
+	--waterline: oklch(0.83 0.14 210);
+	/* Storage tiers, warm to cold, like the water bands: Standard, Infrequent Access, Glacier IR. */
+	--tier-standard: oklch(0.74 0.14 225);
+	--tier-ia: oklch(0.47 0.12 255);
+	--tier-glacier: oklch(0.29 0.07 262);
 	--brand-foreground: oklch(0.985 0 0);
 	--chart-1: oklch(0.58 0.1 190);
 	--chart-2: oklch(0.52 0.15 275);
@@ -39,35 +46,38 @@
 	--destructive: oklch(0.55 0.2 27);
 	--border: oklch(0.905 0.007 255);
 	--input: oklch(0.88 0.008 255);
-	--ring: oklch(0.47 0.09 220);
+	--ring: oklch(0.45 0.12 255);
 }
 
 .dark {
-	--brand: oklch(0.76 0.1 215);
+	--brand: oklch(0.78 0.12 225);
+	--tier-standard: oklch(0.8 0.13 220);
+	--tier-ia: oklch(0.6 0.13 252);
+	--tier-glacier: oklch(0.45 0.09 265); /* still the coldest, but visible on dark panels */
 	--brand-foreground: oklch(0.18 0.02 250);
 	--chart-1: oklch(0.72 0.1 190);
 	--chart-2: oklch(0.7 0.14 275);
 	--chart-3: oklch(0.8 0.14 75);
 	--chart-4: oklch(0.72 0.15 35);
 	--chart-5: oklch(0.72 0.11 240);
-	--background: oklch(0.165 0.012 255);
+	--background: oklch(0.17 0.025 262);
 	--foreground: oklch(0.95 0.005 255);
-	--card: oklch(0.2 0.014 255);
+	--card: oklch(0.21 0.03 262);
 	--card-foreground: oklch(0.95 0.005 255);
-	--popover: oklch(0.22 0.015 255);
+	--popover: oklch(0.23 0.032 262);
 	--popover-foreground: oklch(0.95 0.005 255);
 	--primary: oklch(0.93 0.008 255);
 	--primary-foreground: oklch(0.2 0.02 255);
-	--secondary: oklch(0.26 0.016 255);
+	--secondary: oklch(0.27 0.032 262);
 	--secondary-foreground: oklch(0.95 0.005 255);
-	--muted: oklch(0.26 0.016 255);
-	--muted-foreground: oklch(0.72 0.015 255);
-	--accent: oklch(0.26 0.016 255);
+	--muted: oklch(0.27 0.032 262);
+	--muted-foreground: oklch(0.74 0.02 258);
+	--accent: oklch(0.27 0.032 262);
 	--accent-foreground: oklch(0.95 0.005 255);
 	--destructive: oklch(0.7 0.18 25);
 	--border: oklch(1 0 0 / 9%);
 	--input: oklch(1 0 0 / 14%);
-	--ring: oklch(0.76 0.1 215);
+	--ring: oklch(0.78 0.12 225);
 }
 
 @theme inline {
@@ -97,6 +107,11 @@
 	--color-ring: var(--ring);
 	--color-brand: var(--brand);
 	--color-brand-foreground: var(--brand-foreground);
+	--color-header: var(--header);
+	--color-waterline: var(--waterline);
+	--color-tier-standard: var(--tier-standard);
+	--color-tier-ia: var(--tier-ia);
+	--color-tier-glacier: var(--tier-glacier);
 	--color-chart-1: var(--chart-1);
 	--color-chart-2: var(--chart-2);
 	--color-chart-3: var(--chart-3);

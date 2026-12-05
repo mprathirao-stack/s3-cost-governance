@@ -10,7 +10,7 @@ import { ToneBadge } from "#/components/app/tone-badge";
 import { NotFound } from "#/components/site/not-found";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { daysAgo, percent, signedUsd, tb, usd } from "#/lib/format";
-import { datasetInsight, ownerOf } from "#/lib/rules";
+import { classForAge, datasetInsight, ownerOf } from "#/lib/rules";
 import { approvalLabel } from "#/lib/tones";
 import { cn } from "#/lib/utils";
 
@@ -51,7 +51,10 @@ function DatasetPage() {
 
 	const facts: [string, React.ReactNode][] = [
 		["Owner", <PersonChip key="owner" name={employee.name} />],
-		["Manager", manager.name],
+		[
+			"Manager",
+			<PersonChip key="manager" name={manager.name} team={{ managerId: manager.id, name: manager.team }} />,
+		],
 		["Monthly spend", usd(d.spend)],
 		[
 			"Last month",
@@ -122,7 +125,7 @@ function DatasetPage() {
 					className="lg:col-span-2"
 				>
 					{partitions ? (
-						<PartitionChart bins={partitions.bins} />
+						<PartitionChart bins={partitions.bins.map((b) => ({ ...b, tier: classForAge(p, b.minDays) }))} />
 					) : (
 						<p className="text-muted-foreground text-sm">
 							Turn on S3 access logging for this prefix to see which partitions are never read.
