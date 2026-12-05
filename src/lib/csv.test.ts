@@ -23,11 +23,19 @@ describe("approvalsCsv", () => {
 		const lines = approvalsCsv(p, p.approvals).trimEnd().split("\r\n");
 		expect(lines).toHaveLength(p.approvals.length + 1);
 		expect(lines[0]).toBe(
-			"request_id,dataset,s3_path,owner,manager,team,type,proposed_change,estimated_monthly_savings_usd,status,raised",
+			"request_id,dataset,s3_path,owner,manager,team,type,proposed_change,estimated_monthly_savings_usd,status,raised,decisions",
 		);
 		const ar8 = lines.find((l) => l.startsWith("ar8,"));
 		expect(ar8).toContain(",Partition deletion,");
 		expect(ar8).toContain(",pending,");
+	});
+
+	it("puts the audit trail in the decisions column", () => {
+		const ar5 = approvalsCsv(
+			p,
+			p.approvals.filter((a) => a.id === "ar5"),
+		);
+		expect(ar5).toContain("2026-06-17 Jane Doe (Manager) rejected: Security needs a year of search logs");
 	});
 
 	it("exports only the rows it is given (the filtered queue)", () => {
