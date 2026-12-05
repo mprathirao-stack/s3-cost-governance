@@ -18,7 +18,7 @@ export function DemoTour() {
 	return (
 		<section
 			aria-labelledby="tour-title"
-			className="relative rounded-3xl border border-brand/30 bg-brand/5 p-6"
+			className="relative rounded-xl border border-brand/25 bg-brand/[0.04] p-5"
 		>
 			<Button
 				variant="ghost"
@@ -32,7 +32,7 @@ export function DemoTour() {
 			>
 				<X aria-hidden="true" />
 			</Button>
-			<h2 id="tour-title" className="pr-10 font-semibold text-lg tracking-tight">
+			<h2 id="tour-title" className="pr-10 font-semibold text-[15px]">
 				New here? Three things to try
 			</h2>
 			<p className="mt-1 max-w-3xl text-muted-foreground text-sm">
@@ -40,7 +40,7 @@ export function DemoTour() {
 				owner, their manager and the org, and checked against budget.
 			</p>
 			<ol className="mt-4 grid gap-3 text-sm md:grid-cols-3">
-				<li className="rounded-2xl bg-card p-4 shadow-sm">
+				<li className="rounded-lg bg-card p-4">
 					<span className="font-semibold">1. Follow the money.</span>{" "}
 					{overBudgetTeam ? (
 						<>
@@ -54,7 +54,7 @@ export function DemoTour() {
 						"Every team is within budget right now. Open any team in the table below."
 					)}
 				</li>
-				<li className="rounded-2xl bg-card p-4 shadow-sm">
+				<li className="rounded-lg bg-card p-4">
 					<span className="font-semibold">2. See a review escalate.</span>{" "}
 					{overdueReview ? (
 						<>
@@ -67,7 +67,7 @@ export function DemoTour() {
 						"Everyone has done their monthly storage review."
 					)}
 				</li>
-				<li className="rounded-2xl bg-card p-4 shadow-sm">
+				<li className="rounded-lg bg-card p-4">
 					<span className="font-semibold">3. Make a decision.</span> Approve or reject a cleanup in{" "}
 					<Link to="/approvals" search={{ status: "pending" }} className={link}>
 						the approvals queue

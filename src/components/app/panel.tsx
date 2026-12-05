@@ -19,15 +19,15 @@ export function Panel({
 	flush?: boolean;
 }) {
 	return (
-		<section className={cn("rounded-3xl border bg-card shadow-sm", className)}>
-			<header className="flex items-start justify-between gap-4 px-6 pt-6">
+		<section className={cn("rounded-xl border bg-card", className)}>
+			<header className="flex items-start justify-between gap-4 border-b px-5 py-3.5">
 				<div>
-					<h2 className="font-semibold text-lg tracking-tight">{title}</h2>
-					{description && <p className="mt-1 text-muted-foreground text-sm">{description}</p>}
+					<h2 className="font-semibold text-[15px]">{title}</h2>
+					{description && <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>}
 				</div>
 				{action}
 			</header>
-			<div className={cn(flush ? "mt-4 pb-2" : "p-6 pt-4")}>{children}</div>
+			<div className={cn(flush ? "pb-1" : "p-5")}>{children}</div>
 		</section>
 	);
 }

@@ -135,7 +135,6 @@ function Approvals() {
 					<Button
 						variant="outline"
 						size="sm"
-						className="rounded-full"
 						disabled={rows.length === 0}
 						onClick={() => downloadCsv("cleanup-requests.csv", approvalsCsv(p, rows))}
 					>
@@ -193,7 +192,6 @@ function Approvals() {
 										<Button
 											size="sm"
 											variant={r.status === "pending" ? "default" : "outline"}
-											className="rounded-full"
 											onClick={() => setSearch({ request: r.id })}
 										>
 											{r.status === "pending" ? "Review" : "History"}

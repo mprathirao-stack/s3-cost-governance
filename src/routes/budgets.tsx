@@ -58,7 +58,7 @@ function Budgets() {
 							return (
 								<TableRow key={m.id}>
 									<TableCell className="pl-6">
-										<PersonChip name={m.name} detail={m.team} />
+										<PersonChip name={m.name} team={{ managerId: m.id, name: m.team }} />
 									</TableCell>
 									<TableCell className="text-right tabular-nums">{usd(spend)}</TableCell>
 									<TableCell>

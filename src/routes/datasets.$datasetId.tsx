@@ -88,7 +88,7 @@ function DatasetPage() {
 
 			<div
 				role="note"
-				className={cn("flex flex-wrap items-center gap-3 rounded-3xl border p-5", BANNER[insight.tone])}
+				className={cn("flex flex-wrap items-center gap-3 rounded-xl border p-5", BANNER[insight.tone])}
 			>
 				<ToneBadge tone={insight.tone} label={insight.label} />
 				<div className="min-w-0 flex-1 text-sm">

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TeamMark } from "#/components/app/team-mark";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { percent, signedUsd, usd } from "#/lib/format";
 import type { Portfolio } from "#/lib/model";
@@ -13,12 +14,13 @@ export function SpendBreakdown({ portfolio: p }: { portfolio: Portfolio }) {
 	const rows = spendBy(p, by);
 	const total = rows.reduce((t, r) => t + r.spend, 0);
 	const biggest = Math.max(1, ...rows.map((r) => r.spend));
+	const teamOf = (group: string) => (by === "team" ? p.managers.find((m) => m.team === group) : undefined);
 
 	return (
 		<Tabs value={by} onValueChange={(v) => isGrouping(v) && setBy(v)} className="gap-4">
 			<TabsList aria-label="Group spend by">
 				{GROUPINGS.map((g) => (
-					<TabsTrigger key={g} value={g}>
+					<TabsTrigger key={g} value={g} className="text-foreground/80 data-[state=active]:text-foreground">
 						{g[0]?.toUpperCase()}
 						{g.slice(1)}
 					</TabsTrigger>
@@ -49,7 +51,12 @@ export function SpendBreakdown({ portfolio: p }: { portfolio: Portfolio }) {
 							return (
 								<tr key={r.group}>
 									<th scope="row" className="py-2.5 pr-3 text-left font-medium">
-										{r.group}
+										<span className="inline-flex items-center gap-2">
+											{teamOf(r.group) && (
+												<TeamMark managerId={teamOf(r.group)?.id ?? ""} team={r.group} size="xs" />
+											)}
+											{r.group}
+										</span>
 									</th>
 									<td className="hidden w-1/3 py-2.5 pr-4 sm:table-cell">
 										<div className="flex items-center gap-2">
@@ -57,7 +64,7 @@ export function SpendBreakdown({ portfolio: p }: { portfolio: Portfolio }) {
 												<div
 													className={cn(
 														"h-full rounded-full",
-														r.group === "No owner" ? "bg-chart-3" : "bg-brand",
+														r.group === "No owner" ? "bg-chart-3" : "bg-foreground/70",
 													)}
 													style={{ width: `${(r.spend / biggest) * 100}%` }}
 												/>
