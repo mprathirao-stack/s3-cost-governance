@@ -18,7 +18,6 @@ import {
 	employeeSpend,
 	getManager,
 	isReviewOverdue,
-	POLICY,
 	spendByType,
 } from "#/lib/rules";
 import { budgetLabel, reviewLabel } from "#/lib/tones";
@@ -101,8 +100,8 @@ function Person() {
 							Review overdue: escalating
 						</h2>
 						<p className="mt-2 text-muted-foreground text-sm">
-							{person.name} hasn't reviewed their storage in the last {POLICY.reviewDueDays} days, so it goes
-							up the chain until someone does.
+							{person.name} hasn't reviewed their storage in the last {p.policy.reviewDueDays} days, so it
+							goes up the chain until someone does.
 						</p>
 					</div>
 					<div className="mt-5 md:mt-0">

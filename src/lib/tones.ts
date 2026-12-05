@@ -1,4 +1,4 @@
-import type { ApprovalStatus } from "./model";
+import type { ApprovalStatus, ApprovalType } from "./model";
 import type { Tone } from "./rules";
 
 /** The words and tone for each status, so every page labels the same thing the same way. */
@@ -16,8 +16,13 @@ const APPROVAL: Record<ApprovalStatus, { tone: Tone; label: string }> = {
 
 export const approvalLabel = (status: ApprovalStatus) => APPROVAL[status];
 
-export const approvalTypeLabel = (type: "retention_change" | "deletion") =>
-	type === "deletion" ? "Partition deletion" : "Retention change";
+const TYPES: Record<ApprovalType, string> = {
+	retention_change: "Retention change",
+	deletion: "Partition deletion",
+	tier_change: "Storage class change",
+};
+
+export const approvalTypeLabel = (type: ApprovalType) => TYPES[type];
 
 /** Initials for an avatar: "Jane Doe" → "JD", "Maya" → "M". */
 export const initials = (name: string) =>
