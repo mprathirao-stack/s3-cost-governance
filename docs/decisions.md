@@ -10,15 +10,20 @@ sure every reference resolves (each dataset's owner exists, each owner's manager
 unique). Bad data fails loudly at load instead of showing a wrong total. Trade-off: one bad row
 stops the whole load; for real imports, a report of rejected rows would be kinder.
 
-**D3. One suggested action per dataset, in priority order.** New and high spend, then over
-forecast, then a forecast that may be stale, then tighten retention, else nothing. People act on
+**D3. One suggested action per dataset, in priority order.** New and high spend, then a spend
+spike, then over forecast, then a forecast that may be stale, then a cheaper storage class, then
+tighten retention, then "forecast on track", else nothing: problems before opportunities, and
+opportunities before good news. Since v1.1 each suggestion also says why ("Recommended because 30
+TB hasn't been read in 90+ days"), so nobody has to trust a label. People act on
 one clear next step; a list of warnings gets ignored. Trade-off: lower-priority issues stay hidden
 until the top one is dealt with.
 
-**D4. Policy values live in one object** (`POLICY` in `src/lib/rules.ts`): 30-day review cycle,
-45 days as "new", $20,000 a month as "high spend", 5% over-forecast tolerance, 25% variance as a
-stale forecast. They are business decisions and should be easy to find and change. Trade-off:
-they're code constants, not settings a finance user can edit (on the roadmap).
+**D4. Policy values live with the data, and anyone can edit them** (`policy` in the portfolio,
+edited on the Policy page since v1.1): 30-day review cycle, 45 days as "new", $20,000 a month as
+"high spend", 5% over-forecast tolerance, 25% stale-forecast gap, spike lines, storage-class day
+lines and approval thresholds. They are business decisions, so the page writes each one as a
+sentence and shows its live effect ("6 people overdue now"). Trade-off: in the demo anyone can
+change them; a real version would limit that to a finance or platform owner.
 
 **D5. Cleanup is a request, not a delete.** The owner proposes a shorter retention; the manager
 approves or rejects it. The rules refuse a change that isn't shorter, a fractional number of days,
@@ -57,3 +62,39 @@ shows a leading apostrophe.
 try. Its links point at the team furthest over budget and a person whose review is overdue, worked
 out by the same rules as the rest of the app, so the guide can't go stale if the data changes.
 Trade-off: it reappears in each new tab, like every other demo change.
+
+**D13. Move cold data before deleting it.** Data nobody has read for 90 days can move to
+Infrequent Access, and after 180 days to Glacier Instant Retrieval. Moving can be undone and
+deleting can't, so it's the first cleanup to suggest. Savings use S3 list prices per GB-month
+(Standard $0.023, Infrequent Access $0.0125, Glacier Instant Retrieval $0.004, us-east-1), and a
+dataset's spend is split across its partition-age bins by size. Trade-off: retrieval fees and
+minimum storage days are left out, so the estimate is too high for data that is still read now and
+then; the page says so.
+
+**D14. Unowned storage counts.** Prefixes nobody has claimed are on the bill, so they're in the
+org total, but they belong to no team, so no team budget hides them. The overview shows the share
+of spend with an owner, and the Unowned page lists each prefix with the clue to its owner and a
+Claim button. Trade-off: the headline number went up by $32,000 compared with v1.0, which is the
+point: v1.0 quietly left it out.
+
+**D15. "Why did spend change?" has to add up.** Every dataset carries last month's spend, and the
+data won't load unless those add up to last month's bill to the dollar. The overview then walks
+from last month to this month in four steps (new datasets, growth, reductions, unowned) and names
+the biggest movers with a reason, such as an approved cleanup. Trade-off: one month of history per
+dataset; a real version would keep a longer series.
+
+**D16. Spikes use a share and a dollar floor, not statistics.** A spike is growth of 25% or more
+_and_ at least $2,000 in a month, both policy values. With one month of history, a standard
+deviation would be made up; two plain lines are honest and easy to explain. Trade-off: it misses
+slow drifts, which the forecast checks catch instead.
+
+**D17. Approvals have a chain and an audit trail.** The owner's manager signs every cleanup. The
+senior manager signs too when the request deletes data or saves $5,000 a month or more (policy).
+Rejecting needs a reason. Each signature is stored with role, name, date and comment, shown as a
+timeline and exported in the CSV. A pending request follows today's policy; a decided one keeps
+the signatures it got, so changing the policy never rewrites history. Trade-off: in the demo the
+person clicking signs as whoever's turn it is; real roles are on the roadmap (M4).
+
+**D18. Group-by instead of more charts.** One panel answers "where does the money go?" by team,
+environment, dataset type or storage class, with the change since last month. Trade-off: no
+per-group history line, because there's only one month to compare with.

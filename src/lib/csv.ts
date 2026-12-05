@@ -33,6 +33,7 @@ export const approvalsCsv = (p: Portfolio, approvals: Approval[]) =>
 			"estimated_monthly_savings_usd",
 			"status",
 			"raised",
+			"decisions",
 		],
 		approvals.map((a) => {
 			const { dataset, employee, manager } = ownerOf(p, a.datasetId);
@@ -48,6 +49,10 @@ export const approvalsCsv = (p: Portfolio, approvals: Approval[]) =>
 				a.estimatedSavings,
 				a.status,
 				a.createdAt,
+				// The audit trail in one cell: "2026-06-22 Jane Doe (Manager) approved: reason; …"
+				a.decisions
+					.map((d) => `${d.on} ${d.by} (${d.role}) ${d.decision}${d.comment ? `: ${d.comment}` : ""}`)
+					.join("; "),
 			];
 		}),
 	);

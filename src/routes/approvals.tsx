@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { useId } from "react";
 import { z } from "zod";
+import { ApprovalSheet } from "#/components/app/approval-sheet";
 import { useDemo } from "#/components/app/demo";
 import { PageHeader } from "#/components/app/page-header";
 import { Panel } from "#/components/app/panel";
@@ -15,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 import { approvalsCsv } from "#/lib/csv";
 import { usd } from "#/lib/format";
 import { ApprovalStatus, ApprovalType } from "#/lib/model";
-import { filterApprovals, ownerOf, pendingSavings } from "#/lib/rules";
+import { approvalSteps, filterApprovals, ownerOf, pendingSavings } from "#/lib/rules";
 import { approvalLabel, approvalTypeLabel } from "#/lib/tones";
 
 /** Filters live in the address, so a filtered queue can be bookmarked or shared. */
@@ -25,6 +26,8 @@ const Search = z.object({
 	q: z.string().max(100).optional().catch(undefined),
 	/** A manager's id: only their team's requests. */
 	team: z.string().max(20).optional().catch(undefined),
+	/** The request open in the side panel. */
+	request: z.string().max(20).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/approvals")({
@@ -38,7 +41,7 @@ const ALL = "all";
 function Approvals() {
 	const search = Route.useSearch();
 	const navigate = useNavigate({ from: Route.fullPath });
-	const { portfolio: p, approvals, decide } = useDemo();
+	const { portfolio: p, approvals } = useDemo();
 	const searchId = useId();
 	const statusId = useId();
 	const typeId = useId();
@@ -90,6 +93,7 @@ function Approvals() {
 							<SelectItem value={ALL}>All types</SelectItem>
 							<SelectItem value="retention_change">Retention change</SelectItem>
 							<SelectItem value="deletion">Partition deletion</SelectItem>
+							<SelectItem value="tier_change">Storage class change</SelectItem>
 						</SelectContent>
 					</Select>
 				</div>
@@ -150,14 +154,17 @@ function Approvals() {
 							<TableHead className="text-right">Saves</TableHead>
 							<TableHead>Raised</TableHead>
 							<TableHead>Status</TableHead>
+							<TableHead>Signed</TableHead>
 							<TableHead className="pr-6">
-								<span className="sr-only">Decision</span>
+								<span className="sr-only">Review</span>
 							</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
 						{rows.map((r) => {
 							const { dataset, employee } = ownerOf(p, r.datasetId);
+							const steps = approvalSteps(p, r);
+							const signed = steps.filter((s) => s.state === "approved").length;
 							return (
 								<TableRow key={r.id}>
 									<TableCell className="pl-6">
@@ -179,31 +186,26 @@ function Approvals() {
 									<TableCell>
 										<ToneBadge {...approvalLabel(r.status)} />
 									</TableCell>
+									<TableCell className="text-muted-foreground text-xs tabular-nums">
+										{r.status === "rejected" ? "—" : `${signed} of ${steps.length}`}
+									</TableCell>
 									<TableCell className="pr-6 text-right">
-										{r.status === "pending" ? (
-											<div className="flex justify-end gap-2">
-												<Button size="sm" className="rounded-full" onClick={() => decide(r.id, "approved")}>
-													Approve<span className="sr-only"> {dataset.name}</span>
-												</Button>
-												<Button
-													size="sm"
-													variant="outline"
-													className="rounded-full"
-													onClick={() => decide(r.id, "rejected")}
-												>
-													Reject<span className="sr-only"> {dataset.name}</span>
-												</Button>
-											</div>
-										) : (
-											<span className="text-muted-foreground text-xs">Decided</span>
-										)}
+										<Button
+											size="sm"
+											variant={r.status === "pending" ? "default" : "outline"}
+											className="rounded-full"
+											onClick={() => setSearch({ request: r.id })}
+										>
+											{r.status === "pending" ? "Review" : "History"}
+											<span className="sr-only"> {dataset.name}</span>
+										</Button>
 									</TableCell>
 								</TableRow>
 							);
 						})}
 						{rows.length === 0 && (
 							<TableRow>
-								<TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
+								<TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
 									No requests match these filters.
 								</TableCell>
 							</TableRow>
@@ -211,6 +213,11 @@ function Approvals() {
 					</TableBody>
 				</Table>
 			</Panel>
+
+			<ApprovalSheet
+				request={approvals.find((a) => a.id === search.request)}
+				onClose={() => setSearch({ request: undefined })}
+			/>
 		</>
 	);
 }

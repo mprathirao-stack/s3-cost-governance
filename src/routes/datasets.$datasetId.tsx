@@ -5,10 +5,11 @@ import { Panel } from "#/components/app/panel";
 import { PartitionChart } from "#/components/app/partition-chart";
 import { PersonChip } from "#/components/app/person-chip";
 import { RetentionProposal } from "#/components/app/retention-proposal";
+import { TierProposal } from "#/components/app/tier-proposal";
 import { ToneBadge } from "#/components/app/tone-badge";
 import { NotFound } from "#/components/site/not-found";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { daysAgo, percent, tb, usd } from "#/lib/format";
+import { daysAgo, percent, signedUsd, tb, usd } from "#/lib/format";
 import { datasetInsight, ownerOf } from "#/lib/rules";
 import { approvalLabel } from "#/lib/tones";
 import { cn } from "#/lib/utils";
@@ -17,7 +18,10 @@ export const Route = createFileRoute("/datasets/$datasetId")({
 	// An unknown id is a real 404 (not a 200 with an error message), and a known one names the tab.
 	loader: async ({ params, parentMatchPromise }) => {
 		const { loaderData } = await parentMatchPromise;
-		const row = loaderData?.datasets.find((x) => x.id === params.datasetId);
+		// An unowned prefix becomes a dataset once someone claims it in the demo, so its address is real too.
+		const row = [...(loaderData?.datasets ?? []), ...(loaderData?.unowned ?? [])].find(
+			(x) => x.id === params.datasetId,
+		);
 		if (!row) throw notFound();
 		return { title: row.name };
 	},
@@ -49,6 +53,13 @@ function DatasetPage() {
 		["Owner", <PersonChip key="owner" name={employee.name} />],
 		["Manager", manager.name],
 		["Monthly spend", usd(d.spend)],
+		[
+			"Last month",
+			d.lastMonthSpend === undefined
+				? "Didn't exist"
+				: `${usd(d.lastMonthSpend)} (${signedUsd(d.spend - d.lastMonthSpend)})`,
+		],
+		["Storage class", d.storageClass],
 		["Size", tb(d.sizeTb)],
 		["Last read", daysAgo(d.lastAccessedDays)],
 		["Retention", `${d.currentRetentionDays} days (suggested ${d.suggestedRetentionDays})`],
@@ -80,7 +91,14 @@ function DatasetPage() {
 				className={cn("flex flex-wrap items-center gap-3 rounded-3xl border p-5", BANNER[insight.tone])}
 			>
 				<ToneBadge tone={insight.tone} label={insight.label} />
-				<p className="text-sm">{insight.detail}</p>
+				<div className="min-w-0 flex-1 text-sm">
+					<p>{insight.detail}</p>
+					<p className="mt-1 text-muted-foreground">
+						<span className="font-medium text-foreground">Recommended because</span>{" "}
+						{insight.because[0]?.toLowerCase()}
+						{insight.because.slice(1)}
+					</p>
+				</div>
 			</div>
 
 			<div className="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
@@ -115,11 +133,20 @@ function DatasetPage() {
 
 			<div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
 				<Panel
+					title="Move to a cheaper storage class"
+					description={`Sends a request to ${manager.name}. Savings are estimates from S3 list prices; retrieval fees aren't included.`}
+				>
+					<TierProposal dataset={d} />
+				</Panel>
+				<Panel
 					title="Propose a retention change"
 					description={`Sends a request to ${manager.name}. Savings are an estimate: storage scales with the days kept.`}
 				>
 					<RetentionProposal dataset={d} />
 				</Panel>
+			</div>
+
+			<div className="grid gap-5 [&>*]:min-w-0">
 				<Panel title="Cleanup requests" description="Every request for this dataset, newest last." flush>
 					<Table>
 						<TableHeader>
