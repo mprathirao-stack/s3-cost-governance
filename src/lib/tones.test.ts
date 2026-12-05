@@ -9,7 +9,7 @@ describe("labels", () => {
 	});
 
 	it("makes initials from one or more names", () => {
-		expect(initials("Jane Doe")).toBe("JD");
+		expect(initials("Renee Castellanos")).toBe("RC");
 		expect(initials("Maya")).toBe("M");
 		expect(initials("  Shruti   Bharadwaj ")).toBe("SB");
 	});

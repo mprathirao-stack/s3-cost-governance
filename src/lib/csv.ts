@@ -49,7 +49,7 @@ export const approvalsCsv = (p: Portfolio, approvals: Approval[]) =>
 				a.estimatedSavings,
 				a.status,
 				a.createdAt,
-				// The audit trail in one cell: "2026-06-22 Jane Doe (Manager) approved: reason; …"
+				// The audit trail in one cell: "2026-06-22 Renee Castellanos (Manager) approved: reason; …"
 				a.decisions
 					.map((d) => `${d.on} ${d.by} (${d.role}) ${d.decision}${d.comment ? `: ${d.comment}` : ""}`)
 					.join("; "),

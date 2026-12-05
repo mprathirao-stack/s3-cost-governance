@@ -35,7 +35,9 @@ describe("approvalsCsv", () => {
 			p,
 			p.approvals.filter((a) => a.id === "ar5"),
 		);
-		expect(ar5).toContain("2026-06-17 Jane Doe (Manager) rejected: Security needs a year of search logs");
+		expect(ar5).toContain(
+			"2026-06-17 Renee Castellanos (Manager) rejected: Security needs a year of search logs",
+		);
 	});
 
 	it("exports only the rows it is given (the filtered queue)", () => {
