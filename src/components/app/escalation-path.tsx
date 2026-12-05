@@ -1,5 +1,6 @@
 import { escalationChain } from "#/lib/rules";
 import { useDemo } from "./demo";
+import { PersonChip } from "./person-chip";
 
 /** The chain a missed review climbs, as a numbered list; `active` highlights it as escalating now. */
 export function EscalationPath({ managerId, active }: { managerId: string; active?: boolean }) {
@@ -18,10 +19,7 @@ export function EscalationPath({ managerId, active }: { managerId: string; activ
 					>
 						{i + 1}
 					</span>
-					<span>
-						<span className="text-muted-foreground">{step.role}: </span>
-						<span className="font-medium">{step.name}</span>
-					</span>
+					<PersonChip name={step.name} detail={step.role} />
 				</li>
 			))}
 		</ol>

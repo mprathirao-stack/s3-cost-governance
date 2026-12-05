@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { DemoProvider, useDemo } from "#/components/app/demo";
 import { DemoNotice } from "#/components/app/demo-notice";
 import { NotFound } from "#/components/site/not-found";
+import { SiteFooter } from "#/components/site-footer";
 import { SiteHeader } from "#/components/site-header";
 import { SITE_DESCRIPTION, SITE_IMAGE_ALT, SITE_NAME, SITE_URL } from "#/lib/site";
 import { themeScript } from "#/lib/theme";
@@ -37,7 +38,8 @@ export const Route = createRootRoute({
 		],
 		links: [
 			{ rel: "stylesheet", href: appCss },
-			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+			{ rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+			{ rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
 			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 		],
 	}),
@@ -76,6 +78,7 @@ function RootLayout() {
 				<DemoNotice />
 				<Page />
 			</div>
+			<SiteFooter />
 		</DemoProvider>
 	);
 }

@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { TeamMark } from "#/components/app/team-mark";
+import { TierSwatch } from "#/components/app/tier-swatch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { percent, signedUsd, usd } from "#/lib/format";
-import type { Portfolio } from "#/lib/model";
+import { type Portfolio, StorageClass } from "#/lib/model";
 import { GROUPINGS, type Grouping, spendBy } from "#/lib/rules";
 import { cn } from "#/lib/utils";
 
+const isTier = (v: string): v is StorageClass => StorageClass.options.some((c) => c === v);
 const isGrouping = (v: string): v is Grouping => GROUPINGS.some((g) => g === v);
 
 /** This month's spend grouped one of four ways, each with its share and the change since last month. */
@@ -53,8 +55,9 @@ export function SpendBreakdown({ portfolio: p }: { portfolio: Portfolio }) {
 									<th scope="row" className="py-2.5 pr-3 text-left font-medium">
 										<span className="inline-flex items-center gap-2">
 											{teamOf(r.group) && (
-												<TeamMark managerId={teamOf(r.group)?.id ?? ""} team={r.group} size="xs" />
+												<TeamMark managerId={teamOf(r.group)?.id ?? ""} team={r.group} size="sm" />
 											)}
+											{by === "storage class" && isTier(r.group) && <TierSwatch tier={r.group} />}
 											{r.group}
 										</span>
 									</th>

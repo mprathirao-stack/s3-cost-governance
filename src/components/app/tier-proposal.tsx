@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { TierSwatch } from "#/components/app/tier-swatch";
 import { Button } from "#/components/ui/button";
 import { tb, usd } from "#/lib/format";
 import type { Dataset } from "#/lib/model";
@@ -28,10 +29,13 @@ export function TierProposal({ dataset }: { dataset: Dataset }) {
 					<ul className="divide-y rounded-lg border">
 						{plan.moves.map((m) => (
 							<li key={m.to} className="flex items-center justify-between gap-4 px-4 py-3">
-								<span>
-									<span className="font-medium">{tb(m.sizeTb)}</span> to {m.to}
-									<span className="block text-muted-foreground text-xs">
-										{priceText(STORAGE_PRICE_PER_GB[m.to])} per GB-month
+								<span className="inline-flex items-start gap-2.5">
+									<TierSwatch tier={m.to} className="mt-1.5" />
+									<span>
+										<span className="font-medium">{tb(m.sizeTb)}</span> to {m.to}
+										<span className="block text-muted-foreground text-xs">
+											{priceText(STORAGE_PRICE_PER_GB[m.to])} per GB-month
+										</span>
 									</span>
 								</span>
 								<span className="font-semibold text-brand tabular-nums">{usd(m.savings)}/mo</span>

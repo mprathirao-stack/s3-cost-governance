@@ -7,6 +7,7 @@ import { useDemo } from "#/components/app/demo";
 import { PageHeader } from "#/components/app/page-header";
 import { Panel } from "#/components/app/panel";
 import { PersonChip } from "#/components/app/person-chip";
+import { TeamMark } from "#/components/app/team-mark";
 import { ToneBadge } from "#/components/app/tone-badge";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -110,7 +111,10 @@ function Approvals() {
 							<SelectItem value={ALL}>All teams</SelectItem>
 							{p.managers.map((m) => (
 								<SelectItem key={m.id} value={m.id}>
-									{m.team}
+									<span className="inline-flex items-center gap-2">
+										<TeamMark managerId={m.id} team={m.team} size="xs" />
+										{m.team}
+									</span>
 								</SelectItem>
 							))}
 						</SelectContent>

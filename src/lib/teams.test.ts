@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { portfolio } from "./seed";
-import { teamColor, teamKey } from "./teams";
+import { teamColor, teamIcon, teamKey } from "./teams";
 
 describe("team marks", () => {
 	it("makes a two-letter key from the team name", () => {
@@ -19,5 +19,14 @@ describe("team marks", () => {
 
 	it("falls back to the first colour for an id with no number", () => {
 		expect(teamColor("x")).toBe(teamColor("m1"));
+	});
+
+	it("has an icon, on disk, for every team in the sample data, and none for an unknown team", async () => {
+		for (const m of portfolio.managers) {
+			const url = teamIcon(m.id);
+			expect(url, m.team).toBeDefined();
+			expect(await Bun.file(`public${url}`).exists(), m.team).toBe(true);
+		}
+		expect(teamIcon("m99")).toBeUndefined();
 	});
 });

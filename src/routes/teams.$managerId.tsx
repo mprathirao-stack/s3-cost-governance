@@ -78,9 +78,17 @@ function Team() {
 					value={overdue.length}
 					emphasis={overdue.length > 0 ? "critical" : undefined}
 				>
-					{overdue.length > 0
-						? overdue.map((e) => e.name).join(", ")
-						: `Everyone reviewed in the last ${p.policy.reviewDueDays} days.`}
+					{overdue.length > 0 ? (
+						<ul className="flex flex-wrap gap-x-3 gap-y-1.5">
+							{overdue.map((e) => (
+								<li key={e.id}>
+									<PersonChip name={e.name} size="xs" />
+								</li>
+							))}
+						</ul>
+					) : (
+						`Everyone reviewed in the last ${p.policy.reviewDueDays} days.`
+					)}
 				</StatCard>
 				<StatCard
 					label="Savings awaiting you"
