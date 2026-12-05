@@ -98,3 +98,14 @@ person clicking signs as whoever's turn it is; real roles are on the roadmap (M4
 **D18. Group-by instead of more charts.** One panel answers "where does the money go?" by team,
 environment, dataset type or storage class, with the change since last month. Trade-off: no
 per-group history line, because there's only one month to compare with.
+
+**D19. Look like a working tool, not a template.** The first version used the house landing-page
+style: rounded, shadowed cards for everything, uppercase labels over every heading, pill buttons,
+a default green, the system font and placeholder names like "Jane Doe". It read as generated. Now:
+IBM Plex Sans and Plex Mono (open licence, figures that line up in tables), flat panels with thin
+rules on a cool grey canvas, one petrol-blue accent, app-sized headings, and the four headline
+numbers in one ruled strip. People have realistic names and AI-generated headshots, so no real
+person is cast as a fictional employee; each team has a two-letter key in its own colour, like a
+project key in an issue tracker. The app has its own logo; AWS's unaltered S3 icon appears only
+beside the words "Amazon S3", to name the data source. Trade-off: it departs from the house style
+other projects share.
