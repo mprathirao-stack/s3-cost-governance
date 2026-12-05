@@ -11,6 +11,7 @@ import { SpendBreakdown } from "#/components/app/spend-breakdown";
 import { SpendTrendChart } from "#/components/app/spend-trend-chart";
 import { SpendWalk } from "#/components/app/spend-walk";
 import { StatCard, StatStrip } from "#/components/app/stat-card";
+import { TeamMark } from "#/components/app/team-mark";
 import { TieringCard } from "#/components/app/tiering-card";
 import { ToneBadge } from "#/components/app/tone-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
@@ -117,19 +118,22 @@ function Overview() {
 								</div>
 								<div className="mt-1.5 flex items-center gap-2 text-muted-foreground text-xs">
 									<ToneBadge tone={insight.tone} label={insight.label} />
-									<span className="truncate">{ownerOf(p, d.id).employee.name}</span>
+									<PersonChip name={ownerOf(p, d.id).employee.name} size="xs" />
 								</div>
 							</li>
 						))}
 						{overAllocated.map((m) => (
 							<li key={m.id} className="py-3">
-								<Link
-									to="/teams/$managerId"
-									params={{ managerId: m.id }}
-									className="font-medium hover:text-brand hover:underline"
-								>
-									{m.team}
-								</Link>
+								<span className="flex items-center gap-2">
+									<TeamMark managerId={m.id} team={m.team} />
+									<Link
+										to="/teams/$managerId"
+										params={{ managerId: m.id }}
+										className="font-medium hover:text-brand hover:underline"
+									>
+										{m.team}
+									</Link>
+								</span>
 								<div className="mt-1.5 flex items-center gap-2 text-muted-foreground text-xs">
 									<ToneBadge tone="warning" label="Over-allocated" />
 									<span>{usd(allocationGap(p, m.id))} more handed out than budgeted</span>
