@@ -4,15 +4,16 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-Shows who owns every dollar of S3 storage spend, why it changed since last month, which teams are
+A proof of concept, on synthetic data, that shows who owns every dollar of S3 storage spend, why it changed since last month, which teams are
 over budget, and what to clean up next, from moving cold data to a cheaper storage class to
 deleting it, with an approval chain and audit trail before anything changes. Built for platform, FinOps and finance
 teams who run monthly storage reviews with engineering managers.
 
 ![The overview on synthetic data: $730,056 a month in S3 spend, $120,056 over the combined team budgets with $32,000 of it unowned, a short guide with three things to try, 3 of 6 teams over budget, 6 reviews overdue, $15,350 a month in cleanup savings awaiting a decision](docs/img/overview.png)
 
-**Try it live at [s3.mprathi.com](https://s3.mprathi.com)**, or run it locally in 60 seconds with the commands [below](#run-it-in-60-seconds). All
-data is synthetic, for a fictional company.
+**Try it live at [s3.mprathi.com](https://s3.mprathi.com)**, or run it locally in 60 seconds with the commands [below](#run-it-in-60-seconds). It's a
+proof of concept: the company, people, photos, datasets and dollars are all synthetic, and it isn't
+connected to AWS or any real account.
 
 ## Why I built this
 
@@ -69,7 +70,7 @@ Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
 - **Interactive:** claim unowned storage, request a storage class change, approve or reject with a
   comment, propose a retention change, edit budgets and every policy line; every number and
   status updates at once. Changes stay in your browser tab, and "Reset the demo" puts everything back.
-- **Quality:** 111 unit tests on the rules, data model, CSV export and team marks, 48 browser tests (Playwright)
+- **Quality:** 115 unit tests on the rules, data model, CSV export, team marks and form errors, 49 browser tests (Playwright)
   that click through the workflows and check accessibility with axe in light and dark mode. Lint,
   strict types and a production build run on every push.
 
@@ -88,7 +89,7 @@ All numbers come from made-up data. They show the rules work, not how a real com
 
 ## Tech stack
 
-TypeScript (strict) · React 19 · TanStack Start and Router · Tailwind CSS · shadcn/ui and Recharts ·
+TypeScript (strict) · React 19 · TanStack Start, Router and Form · Tailwind CSS · shadcn/ui and Recharts ·
 zod · Cloudflare Workers · Bun · Biome · Playwright and axe · IBM Plex type
 
 ## Run it in 60 seconds
@@ -206,8 +207,8 @@ exports, save decisions in a database with sign-in by role, and reminder emails 
 ## Credits
 
 - Type: [IBM Plex](https://github.com/IBM/plex) Sans and Mono, SIL Open Font License.
-- Headshots: AI-generated portraits of fictional people, made for this demo. They are not photos
-  of real people.
+- Headshots, the iceberg logo and the team icons: AI-generated for this demo on a local image model (Flux.2). The
+  headshots are fictional people, not photos of real people.
 - The Amazon S3 icon is AWS's architecture icon, shown unaltered to name the data source. Amazon
   S3 and AWS are trademarks of Amazon.com, Inc. or its affiliates. This project is not affiliated
   with or endorsed by AWS.
