@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { daysAgo, percent, signedUsd, tb, usd } from "./format";
+import { daysAgo, percent, signedUsd, tb, usd, usdCents } from "./format";
 
 describe("format", () => {
 	it("rounds dollars and adds separators", () => {
@@ -27,5 +27,14 @@ describe("format", () => {
 
 	it("rounds percentages", () => {
 		expect(percent(0.415)).toBe("42%");
+	});
+});
+
+describe("usdCents", () => {
+	it("shows dollars and cents with separators, keeping the sign", () => {
+		expect(usdCents(41237)).toBe("$412.37");
+		expect(usdCents(73005600)).toBe("$730,056.00");
+		expect(usdCents(-50000)).toBe("-$500.00");
+		expect(usdCents(5)).toBe("$0.05");
 	});
 });

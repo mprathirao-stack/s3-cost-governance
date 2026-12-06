@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { applyImport, importCur, importLens, pathFromResourceId } from "./aws-import";
+import { applyImport, importCur, importLens, pathFromResourceId, problemsCsv } from "./aws-import";
 import { getDataset, orgSpend, orgSummary, tieringPlan } from "./rules";
 import { sampleCur, sampleLens } from "./sample-exports";
 import { portfolio as p } from "./seed";
@@ -211,5 +211,18 @@ describe("applyImport", () => {
 		const after = applyImport(p, empty, noLens);
 		expect(getDataset(after, "d1").spend).toBe(0);
 		expect(getDataset(after, "d1").sizeTb).toBe(42.1);
+	});
+});
+
+describe("problemsCsv", () => {
+	it("lists every rejected line from both files with its reason, amounts as plain numbers", () => {
+		const csv = problemsCsv(importCur(p, sampleCur(p)), importLens(p, sampleLens(p)));
+		const lines = csv.trimEnd().split("\r\n");
+		expect(lines[0]).toBe("file,line,resource,amount_usd,reason");
+		expect(lines).toHaveLength(1 + 3 + 2);
+		expect(lines[1]).toMatch(/^Cost and Usage Report,\d+,halden-data,412\.37,Usage at the bucket root/);
+		expect(lines.at(-1)).toMatch(
+			/^Storage Lens,\d+,s3:\/\/halden-data\/raw\/sensor-stream\/,,"The value """" isn't a number"$/,
+		);
 	});
 });

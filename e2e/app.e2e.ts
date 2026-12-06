@@ -238,6 +238,47 @@ test("the tab row fits its height, so no browser draws a scrollbar beside it", a
 	}
 });
 
+test("the mock AWS files can be opened, imported, and the rejected lines downloaded", async ({
+	page,
+	request,
+}) => {
+	await open(page, "/import");
+	// The files a visitor can open are served as they are.
+	for (const name of ["Cost and Usage Report", "Storage Lens export"]) {
+		const href = await page.getByRole("link", { name: `Download ${name}` }).getAttribute("href");
+		const res = await request.get(href ?? "");
+		expect(res.ok()).toBe(true);
+	}
+	await expect(page.getByRole("cell", { name: "clickstream", exact: true }).first()).toBeVisible();
+
+	await page.getByRole("button", { name: "Run the import" }).click();
+	await expect(page.getByRole("status")).toContainText(
+		"The bill reconciles to the cent: $730,056.00 charged + $1,523.06 left out + $1,662.37 rejected = $733,241.43",
+	);
+	await expect(page.getByText("Matches", { exact: true })).toHaveCount(7);
+
+	const download = page.waitForEvent("download");
+	await page.getByRole("button", { name: "Download CSV" }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toBe("rejected-lines.csv");
+	const lines = (await readFile(await file.path(), "utf8")).trimEnd().split("\r\n");
+	expect(lines).toHaveLength(6);
+	expect(lines[0]).toBe("file,line,resource,amount_usd,reason");
+});
+
+test("the import's results have no accessibility problems axe can find", async ({ page }) => {
+	for (const colorScheme of ["light", "dark"] as const) {
+		await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+		await open(page, "/import");
+		await page.getByRole("button", { name: "Run the import" }).click();
+		await expect(page.getByRole("status")).toBeVisible();
+		const results = await new AxeBuilder({ page }).analyze();
+		expect(results.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))).toEqual(
+			[],
+		);
+	}
+});
+
 const PAGES = [
 	"/",
 	"/teams/m1",
@@ -248,6 +289,7 @@ const PAGES = [
 	"/approvals?request=ar5",
 	"/unowned",
 	"/policy",
+	"/import",
 ];
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -274,6 +316,7 @@ for (const path of [
 	"/approvals?request=ar2",
 	"/unowned",
 	"/policy",
+	"/import",
 ]) {
 	test(`on a phone, ${path} fits the screen with no sideways scrolling`, async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });

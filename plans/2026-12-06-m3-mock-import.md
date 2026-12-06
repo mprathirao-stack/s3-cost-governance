@@ -42,7 +42,7 @@ spellings, so the mock uses S3's API names (STANDARD, STANDARD_IA, GLACIER_IR).
 3. [x] Import Storage Lens: size and storage class per dataset. Done when: a test shows a
        dataset's tiering flag changes when its Storage Lens row changes, and the full import
        reproduces the app's numbers.
-4. [ ] Import page: file previews, links, "Run import", reconciliation, by-team table, rejected
+4. [x] Import page: file previews, links, "Run import", reconciliation, by-team table, rejected
        rows with a download. Done when: a browser test clicks through it and downloads the rejected rows.
 5. [ ] Docs: README section, decision log entry, roadmap (M3 done), screenshots; close #3–#5.
 

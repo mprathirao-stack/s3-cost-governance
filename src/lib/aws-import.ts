@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseCsv } from "./csv";
+import { parseCsv, toCsv } from "./csv";
 import { type Portfolio, StorageClass } from "./model";
 
 /**
@@ -226,3 +226,13 @@ export const applyImport = (p: Portfolio, cur: CurImport, lens: LensImport): Por
 	});
 	return { ...p, datasets: p.datasets.map(update), unowned: p.unowned.map(update) };
 };
+
+/** Every rejected line from both files, as a CSV someone can fix the sources from. */
+export const problemsCsv = (cur: CurImport, lens: LensImport) =>
+	toCsv(
+		["file", "line", "resource", "amount_usd", "reason"],
+		[
+			...cur.rejected.map((r) => ["Cost and Usage Report", r] as const),
+			...lens.rejected.map((r) => ["Storage Lens", r] as const),
+		].map(([file, r]) => [file, r.line, r.resource, r.cents === null ? "" : r.cents / 100, r.reason]),
+	);

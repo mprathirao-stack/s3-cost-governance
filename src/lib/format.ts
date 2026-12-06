@@ -12,3 +12,7 @@ export const daysAgo = (n: number) => (n <= 0 ? "Today" : n === 1 ? "Yesterday" 
 
 /** A whole percentage: 0.415 → "42%". */
 export const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+
+/** Dollars and cents from whole cents, for totals that must reconcile: 41237 → "$412.37". */
+export const usdCents = (cents: number) =>
+	`${cents < 0 ? "-" : ""}$${(Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
