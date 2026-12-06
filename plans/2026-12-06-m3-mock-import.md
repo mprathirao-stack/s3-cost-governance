@@ -35,15 +35,15 @@ spellings, so the mock uses S3's API names (STANDARD, STANDARD_IA, GLACIER_IR).
 ## Steps (each ends with `bun run check` green)
 
 1. [x] Mock files: generator + `bun run samples` + tests (S3 usage adds up to the app's spend to
-   the cent; files on disk equal the generator output).
-2. [ ] Read CSV + import CUR: parse quoted CSV, keep S3 usage, attribute each line to a dataset or
-   reject it with a reason. Done when: tests cover the sample, each problem row and the
-   reconciliation.
+       the cent; files on disk equal the generator output).
+2. [x] Read CSV + import CUR: parse quoted CSV, keep S3 usage, attribute each line to a dataset or
+       reject it with a reason. Done when: tests cover the sample, each problem row and the
+       reconciliation.
 3. [ ] Import Storage Lens: size and storage class per dataset. Done when: a test shows a
-   dataset's tiering flag changes when its Storage Lens row changes, and the full import
-   reproduces the app's numbers.
+       dataset's tiering flag changes when its Storage Lens row changes, and the full import
+       reproduces the app's numbers.
 4. [ ] Import page: file previews, links, "Run import", reconciliation, by-team table, rejected
-   rows with a download. Done when: a browser test clicks through it and downloads the rejected rows.
+       rows with a download. Done when: a browser test clicks through it and downloads the rejected rows.
 5. [ ] Docs: README section, decision log entry, roadmap (M3 done), screenshots; close #3–#5.
 
 ## Later

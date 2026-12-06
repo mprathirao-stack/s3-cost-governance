@@ -56,3 +56,39 @@ export const approvalsCsv = (p: Portfolio, approvals: Approval[]) =>
 			];
 		}),
 	);
+
+/**
+ * Rows of cells from CSV text (RFC 4180: quoted cells may hold commas, "" and line breaks).
+ * Blank lines and a leading byte-order mark are skipped; an unclosed quote is an error.
+ */
+export const parseCsv = (text: string): string[][] => {
+	const rows: string[][] = [];
+	let row: string[] = [];
+	let value = "";
+	let quoted = false;
+	const src = text.startsWith("﻿") ? text.slice(1) : text;
+	const endRow = () => {
+		row.push(value);
+		if (row.length > 1 || row[0] !== "") rows.push(row);
+		row = [];
+		value = "";
+	};
+	for (let i = 0; i < src.length; i++) {
+		const c = src[i];
+		if (quoted) {
+			if (c !== '"') value += c;
+			else if (src[i + 1] === '"') {
+				value += '"';
+				i++;
+			} else quoted = false;
+		} else if (c === '"') quoted = true;
+		else if (c === ",") {
+			row.push(value);
+			value = "";
+		} else if (c === "\n") endRow();
+		else if (c !== "\r") value += c;
+	}
+	if (quoted) throw new Error("A quoted cell is never closed, so the file is cut short or broken.");
+	if (value !== "" || row.length > 0) endRow();
+	return rows;
+};
