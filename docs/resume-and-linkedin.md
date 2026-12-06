@@ -10,7 +10,8 @@ real company's bill.
 > Built an open-source S3 cost governance app (TypeScript, React, Cloudflare) that attributes
 > storage spend to owners and teams, explains month-over-month change, finds storage-class and
 > retention savings, and routes cleanups through a policy-driven approval chain with an audit
-> trail; 115 unit tests and 49 browser tests in CI.
+> trail, and imports AWS Cost and Usage Report and Storage Lens exports that reconcile to the
+> cent; 146 unit tests and 54 browser tests in CI.
 
 **Longer (projects section):**
 
@@ -24,8 +25,11 @@ real company's bill.
 >   prices, unowned-spend tracking with a claim flow, and a month-over-month spend walk that
 >   reconciles to the dollar.
 > - Built a two-step approval chain (manager, then senior manager for deletions and large
->   changes) with required rejection reasons and an exportable audit trail, across eight screens
+>   changes) with required rejection reasons and an exportable audit trail, across nine screens
 >   tested end to end with Playwright and axe.
+> - Built an import from AWS's own exports (Cost and Usage Report with S3 split cost allocation,
+>   and Storage Lens) that charges every line to a catalogued owner or rejects it with a reason,
+>   reconciling the bill to the cent; demonstrated with mock files visitors can open.
 
 ## LinkedIn "Featured" blurb
 

@@ -56,6 +56,9 @@ export function SiteHeader() {
 					<Link to="/policy" className={tab}>
 						Policy
 					</Link>
+					<Link to="/import" className={tab}>
+						Import
+					</Link>
 				</nav>
 			</div>
 		</header>

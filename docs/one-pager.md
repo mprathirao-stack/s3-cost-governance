@@ -28,7 +28,9 @@ goes over budget, nobody can say which datasets caused it or what would bring it
 and variance, over-allocation, the month-over-month spend walk and spikes, suggested action per
 dataset with its reason, storage-class tiering, retention proposals, the approvals queue with a
 two-step chain and audit trail, an editable policy, overdue reviews with escalation, forecast
-review notes. Synthetic data; changes stay in the browser.
+review notes, and importing a month from AWS's own exports (a Cost and Usage Report and a
+Storage Lens export, shown with mock files) with every line charged, left out or rejected.
+Synthetic data; changes stay in the browser.
 
-**Not now:** real AWS data, saving to a database, sign-in and roles, notifications, automatic
+**Not now:** connecting to a real AWS account, importing your own file, saving to a database, sign-in and roles, notifications, automatic
 deletion. See [`roadmap.md`](roadmap.md).

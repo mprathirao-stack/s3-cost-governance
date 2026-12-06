@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApprovalsRouteImport } from './routes/approvals'
 import { Route as BudgetsRouteImport } from './routes/budgets'
 import { Route as HealthRouteImport } from './routes/health'
+import { Route as ImportRouteImport } from './routes/import'
 import { Route as PolicyRouteImport } from './routes/policy'
 import { Route as UnownedRouteImport } from './routes/unowned'
 import { Route as ApiTeamsRouteImport } from './routes/api.teams'
@@ -38,6 +39,11 @@ const BudgetsRoute = BudgetsRouteImport.update({
 const HealthRoute = HealthRouteImport.update({
   id: '/health',
   path: '/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImportRoute = ImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PolicyRoute = PolicyRouteImport.update({
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/approvals': typeof ApprovalsRoute
   '/budgets': typeof BudgetsRoute
   '/health': typeof HealthRoute
+  '/import': typeof ImportRoute
   '/policy': typeof PolicyRoute
   '/unowned': typeof UnownedRoute
   '/api/teams': typeof ApiTeamsRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/approvals': typeof ApprovalsRoute
   '/budgets': typeof BudgetsRoute
   '/health': typeof HealthRoute
+  '/import': typeof ImportRoute
   '/policy': typeof PolicyRoute
   '/unowned': typeof UnownedRoute
   '/api/teams': typeof ApiTeamsRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/approvals': typeof ApprovalsRoute
   '/budgets': typeof BudgetsRoute
   '/health': typeof HealthRoute
+  '/import': typeof ImportRoute
   '/policy': typeof PolicyRoute
   '/unowned': typeof UnownedRoute
   '/api/teams': typeof ApiTeamsRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/budgets'
     | '/health'
+    | '/import'
     | '/policy'
     | '/unowned'
     | '/api/teams'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/budgets'
     | '/health'
+    | '/import'
     | '/policy'
     | '/unowned'
     | '/api/teams'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/budgets'
     | '/health'
+    | '/import'
     | '/policy'
     | '/unowned'
     | '/api/teams'
@@ -152,6 +164,7 @@ export interface RootRouteChildren {
   ApprovalsRoute: typeof ApprovalsRoute
   BudgetsRoute: typeof BudgetsRoute
   HealthRoute: typeof HealthRoute
+  ImportRoute: typeof ImportRoute
   PolicyRoute: typeof PolicyRoute
   UnownedRoute: typeof UnownedRoute
   ApiTeamsRoute: typeof ApiTeamsRoute
@@ -188,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/health'
       fullPath: '/health'
       preLoaderRoute: typeof HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/import': {
+      id: '/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof ImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/policy': {
@@ -240,6 +260,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApprovalsRoute: ApprovalsRoute,
   BudgetsRoute: BudgetsRoute,
   HealthRoute: HealthRoute,
+  ImportRoute: ImportRoute,
   PolicyRoute: PolicyRoute,
   UnownedRoute: UnownedRoute,
   ApiTeamsRoute: ApiTeamsRoute,

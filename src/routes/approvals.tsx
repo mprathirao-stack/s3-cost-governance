@@ -4,6 +4,7 @@ import { useId } from "react";
 import { z } from "zod";
 import { ApprovalSheet } from "#/components/app/approval-sheet";
 import { useDemo } from "#/components/app/demo";
+import { downloadCsv } from "#/components/app/download-csv";
 import { PageHeader } from "#/components/app/page-header";
 import { Panel } from "#/components/app/panel";
 import { PersonChip } from "#/components/app/person-chip";
@@ -222,15 +223,4 @@ function Approvals() {
 			/>
 		</>
 	);
-}
-
-/** Save text as a file: the browser downloads it from a temporary in-memory address. */
-function downloadCsv(filename: string, csv: string) {
-	const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = filename;
-	link.click();
-	// Free the memory once the browser has started the download.
-	setTimeout(() => URL.revokeObjectURL(url), 0);
 }

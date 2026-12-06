@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { approvalsCsv, toCsv } from "./csv";
+import { approvalsCsv, parseCsv, toCsv } from "./csv";
 import { portfolio as p } from "./seed";
 
 describe("toCsv", () => {
@@ -42,5 +42,43 @@ describe("approvalsCsv", () => {
 
 	it("exports only the rows it is given (the filtered queue)", () => {
 		expect(approvalsCsv(p, []).trimEnd().split("\r\n")).toHaveLength(1);
+	});
+});
+
+describe("parseCsv", () => {
+	it("reads rows and cells, CRLF or LF, ignoring the final line break", () => {
+		expect(parseCsv("a,b\r\n1,2\r\n")).toEqual([
+			["a", "b"],
+			["1", "2"],
+		]);
+		expect(parseCsv("a,b\n1,2")).toEqual([
+			["a", "b"],
+			["1", "2"],
+		]);
+	});
+
+	it("reads quoted cells with commas, doubled quotes and line breaks", () => {
+		expect(parseCsv('v,w\r\n"a,b","say ""hi"""\r\n"two\nlines",x\r\n')).toEqual([
+			["v", "w"],
+			["a,b", 'say "hi"'],
+			["two\nlines", "x"],
+		]);
+	});
+
+	it("keeps empty cells, and reads back what toCsv writes", () => {
+		expect(parseCsv("a,,c\r\n")).toEqual([["a", "", "c"]]);
+		const rows = [
+			["x", "1,5", 'q"'],
+			["", "y", "z"],
+		];
+		expect(parseCsv(toCsv(["h1", "h2", "h3"], rows))).toEqual([["h1", "h2", "h3"], ...rows]);
+	});
+
+	it("skips blank lines and strips a byte-order mark", () => {
+		expect(parseCsv("﻿a\r\n\r\nb\r\n")).toEqual([["a"], ["b"]]);
+	});
+
+	it("refuses a quote that is never closed", () => {
+		expect(() => parseCsv('a,"b\r\n')).toThrow("never closed");
 	});
 });
