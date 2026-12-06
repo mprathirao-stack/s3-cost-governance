@@ -243,12 +243,18 @@ test("the mock AWS files can be opened, imported, and the rejected lines downloa
 	request,
 }) => {
 	await open(page, "/import");
-	// The files a visitor can open are served as they are.
+	// Download gets the file; Open shows the same text in the browser instead of downloading it.
 	for (const name of ["Cost and Usage Report", "Storage Lens export"]) {
-		const href = await page.getByRole("link", { name: `Download ${name}` }).getAttribute("href");
-		const res = await request.get(href ?? "");
-		expect(res.ok()).toBe(true);
+		const download = await page.getByRole("link", { name: `Download ${name}` }).getAttribute("href");
+		const open = await page.getByRole("link", { name: `Open ${name}` }).getAttribute("href");
+		const file = await request.get(download ?? "");
+		const shown = await request.get(open ?? "");
+		expect(file.ok()).toBe(true);
+		expect(shown.headers()["content-type"]).toBe("text/plain; charset=utf-8");
+		expect(shown.headers()["content-disposition"]).toMatch(/^inline/);
+		expect(await shown.text()).toBe(await file.text());
 	}
+	expect((await request.get("/api/sample/nope.csv")).status()).toBe(404);
 	await expect(page.getByRole("cell", { name: "clickstream", exact: true }).first()).toBeVisible();
 
 	await page.getByRole("button", { name: "Run the import" }).click();

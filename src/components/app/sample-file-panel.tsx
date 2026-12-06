@@ -57,7 +57,7 @@ export function SampleFilePanel({
 				</p>
 				<div className="flex shrink-0 gap-2">
 					<Button asChild variant="outline" size="sm">
-						<a href={href} target="_blank" rel="noreferrer">
+						<a href={`/api/sample/${sample.file}`} target="_blank" rel="noreferrer">
 							<FileText aria-hidden="true" />
 							Open<span className="sr-only"> {title}</span>
 						</a>
