@@ -130,3 +130,24 @@ shows in the same place. Trade-off: one more library (MIT, about 13 kB gzipped) 
 look real, so the bar under the header now leads with "Proof of concept" and "Synthetic data … Not
 connected to AWS", and a footer on every page says the company, people, photos, datasets and
 dollars are all made up, with the AWS trademark note. A browser test checks both stay there.
+
+**D23. Owners come from the catalog, not from the bill.** The Cost and Usage Report says which
+bucket or prefix was charged, not who owns it. Tags could say, but they drift, go missing and get
+spelled three ways. The import reads the bill with S3 split cost allocation turned on (one set of
+lines per prefix, named by the prefix's ARN) and charges each line to the catalogued dataset whose
+path holds it; the longest catalogued path wins. Storage Lens sets each dataset's size and storage
+class, which drive the tiering flags. It has no "last read" date (checked in AWS's metrics
+glossary), so that stays in the catalog. Every line ends up charged, left out on purpose (tax,
+credits, other services) or rejected with a reason, counted in whole cents so the bill reconciles
+exactly. Trade-off: a prefix nobody catalogued can't be charged to anyone until someone adds it;
+that's what the rejected-lines report is for.
+
+**D24. Demonstrate the import with mock files a visitor can read.** A public demo shouldn't take
+other people's billing files, so the Import page uses two mock exports in AWS's column format,
+generated from the demo company (`bun run samples`), with a few deliberate problems: a bucket-root
+line AWS couldn't tie to a prefix, a prefix nobody catalogued, a cost that isn't a number, an empty
+size. Visitors can open or download both files, run the import and see every team match the rest
+of the app. A test fails if the files on disk drift from the seed. Column names were checked
+against AWS's docs; the S3 usage-type strings and Storage Lens storage-class spellings weren't
+spelled out there, so the mock uses S3's API names. Trade-off: it proves the logic, not that a
+real export parses first time; importing your own file is the next step.

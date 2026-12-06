@@ -44,10 +44,15 @@ spellings, so the mock uses S3's API names (STANDARD, STANDARD_IA, GLACIER_IR).
        reproduces the app's numbers.
 4. [x] Import page: file previews, links, "Run import", reconciliation, by-team table, rejected
        rows with a download. Done when: a browser test clicks through it and downloads the rejected rows.
-5. [ ] Docs: README section, decision log entry, roadmap (M3 done), screenshots; close #3–#5.
+5. [x] Docs: README section, decision log entry, roadmap (M3 done), screenshots; close #3–#5.
 
 ## Later
 
 - Let visitors import their own export (in the browser only).
 - CUR 2.0 (Data Exports) column names alongside the legacy CUR.
 - Save imports month over month once D1 is in (M4).
+
+## Status
+
+Done 2026-12-06: 146 unit tests and 54 browser tests pass, `bun run check` is green; README,
+decision log (D23–D24), roadmap, one-pager, résumé text and an import screenshot updated.
