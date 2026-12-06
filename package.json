@@ -12,6 +12,7 @@
 		"deploy": "cf deploy",
 		"cf-types": "cf workers types",
 		"routes": "tsr generate",
+		"samples": "bun scripts/build-samples.ts",
 		"typecheck": "tsr generate && cf workers types >/dev/null && tsgo --noEmit",
 		"test": "bun test",
 		"test:e2e": "playwright test",
