@@ -1,5 +1,6 @@
+import { S3_CLASS } from "./aws-import";
 import { toCsv } from "./csv";
-import type { Dataset, Portfolio, StorageClass, UnownedPrefix } from "./model";
+import type { Dataset, Portfolio, UnownedPrefix } from "./model";
 
 /**
  * Mock AWS exports for the demo company, built from the seed so an import reproduces the app's
@@ -20,13 +21,6 @@ export const LENS_FILE = "storage-lens-2026-07.csv";
 const ACCOUNT = "111122223333";
 const REGION = "us-east-1";
 const PERIOD = "2026-07-01T00:00:00Z";
-
-/** S3's own names for the storage classes this app plans with. */
-export const S3_CLASS: Record<StorageClass, string> = {
-	Standard: "STANDARD",
-	"Infrequent Access": "STANDARD_IA",
-	"Glacier Instant Retrieval": "GLACIER_IR",
-};
 
 /** A catalogued path split into bucket and prefix: s3://b/raw/x/ → ["b", "raw/x/"]. */
 const splitPath = (s3Path: string) => {

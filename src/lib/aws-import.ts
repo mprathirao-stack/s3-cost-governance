@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseCsv } from "./csv";
-import type { Portfolio } from "./model";
+import { type Portfolio, StorageClass } from "./model";
 
 /**
  * Importing AWS exports. Ownership comes from the app's catalog (dataset path → person → team):
@@ -46,9 +46,11 @@ export const pathFromResourceId = (id: string) => {
 	return null;
 };
 
+const catalog = (p: Portfolio) => [...p.datasets, ...p.unowned];
+
 /** The catalogued dataset or unowned prefix holding a path: the longest catalogued path wins. */
 const catalogMatch = (p: Portfolio, path: string) =>
-	[...p.datasets, ...p.unowned]
+	catalog(p)
 		.filter((d) => path.startsWith(d.s3Path))
 		.sort((a, b) => b.s3Path.length - a.s3Path.length)[0];
 
@@ -115,4 +117,112 @@ export const importCur = (p: Portfolio, text: string): CurImport => {
 		result.attributed[match.id] = (result.attributed[match.id] ?? 0) + cents;
 	}
 	return result;
+};
+
+const LensRow = z.object({
+	storage_class: z.string(),
+	record_type: z.string(),
+	record_value: z.string(),
+	bucket_name: z.string(),
+	metric_name: z.string(),
+	metric_value: z.string(),
+});
+
+/** S3's own names for the storage classes this app plans with. */
+export const S3_CLASS: Record<StorageClass, string> = {
+	Standard: "STANDARD",
+	"Infrequent Access": "STANDARD_IA",
+	"Glacier Instant Retrieval": "GLACIER_IR",
+};
+
+const CLASS_FROM_S3 = new Map(StorageClass.options.map((c) => [S3_CLASS[c], c]));
+
+export type LensImport = {
+	lines: number;
+	/** Size and main storage class per dataset or unowned prefix id. */
+	sizes: Record<string, { sizeTb: number; storageClass: StorageClass }>;
+	/** Rows that are fine but not per-prefix (the account roll-up). */
+	skipped: ImportProblem[];
+	rejected: ImportProblem[];
+	/** Rows for metrics this app doesn't use yet (object counts, requests). */
+	otherMetrics: number;
+};
+
+const TIB = 1024 ** 4;
+
+/**
+ * Read a Storage Lens metrics export: total bytes per catalogued prefix (or whole bucket), and the
+ * storage class holding most of them. Storage Lens has no "last accessed" date, so that stays in
+ * the catalog. Only exact catalog paths count, so a deeper prefix is never counted twice.
+ */
+export const importLens = (p: Portfolio, text: string): LensImport => {
+	const result: LensImport = { lines: 0, sizes: {}, skipped: [], rejected: [], otherMetrics: 0 };
+	const bytes = new Map<string, Map<StorageClass, number>>();
+	for (const { line, row } of records(text, LensRow, "a Storage Lens export")) {
+		result.lines++;
+		const type = row.record_type;
+		const path =
+			type === "PREFIX"
+				? `s3://${row.bucket_name}/${decodeURIComponent(row.record_value).replace(/\/?$/, "/")}`
+				: `s3://${row.bucket_name || row.record_value}/`;
+		const problem = (reason: string) => ({ line, resource: path, cents: null, reason });
+		if (type !== "PREFIX" && type !== "BUCKET") {
+			result.skipped.push(
+				problem(
+					type === "ACCOUNT"
+						? "Account total: a roll-up of the rows below"
+						: `${type} record, not a bucket or prefix`,
+				),
+			);
+			continue;
+		}
+		if (row.metric_name !== "StorageBytes") {
+			result.otherMetrics++;
+			continue;
+		}
+		const value = Number(row.metric_value.trim());
+		if (row.metric_value.trim() === "" || !Number.isFinite(value) || value < 0) {
+			result.rejected.push(problem(`The value "${row.metric_value}" isn't a number`));
+			continue;
+		}
+		const cls = CLASS_FROM_S3.get(row.storage_class);
+		if (!cls) {
+			result.rejected.push(
+				problem(
+					`Storage class ${row.storage_class} isn't one this app plans with (${[...CLASS_FROM_S3.keys()].join(", ")})`,
+				),
+			);
+			continue;
+		}
+		const match = catalog(p).find((d) => d.s3Path === path);
+		if (!match) {
+			result.rejected.push(problem(`${path} isn't in the catalog`));
+			continue;
+		}
+		const byClass = bytes.get(match.id) ?? new Map<StorageClass, number>();
+		byClass.set(cls, (byClass.get(cls) ?? 0) + value);
+		bytes.set(match.id, byClass);
+	}
+	for (const [id, byClass] of bytes) {
+		const total = [...byClass.values()].reduce((t, b) => t + b, 0);
+		const [main] = [...byClass].sort((a, b) => b[1] - a[1]);
+		if (main) result.sizes[id] = { sizeTb: Math.round((total / TIB) * 100) / 100, storageClass: main[0] };
+	}
+	return result;
+};
+
+/**
+ * The portfolio as the two exports describe it: this month's spend from the bill (nothing billed
+ * means nothing spent), and size and storage class from Storage Lens where it has a row. Owners,
+ * budgets, last-access ages and history stay as the catalog has them.
+ */
+export const applyImport = (p: Portfolio, cur: CurImport, lens: LensImport): Portfolio => {
+	const update = <T extends { id: string; spend: number; sizeTb: number; storageClass: StorageClass }>(
+		d: T,
+	): T => ({
+		...d,
+		spend: (cur.attributed[d.id] ?? 0) / 100,
+		...lens.sizes[d.id],
+	});
+	return { ...p, datasets: p.datasets.map(update), unowned: p.unowned.map(update) };
 };

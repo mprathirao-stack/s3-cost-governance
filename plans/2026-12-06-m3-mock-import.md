@@ -39,7 +39,7 @@ spellings, so the mock uses S3's API names (STANDARD, STANDARD_IA, GLACIER_IR).
 2. [x] Read CSV + import CUR: parse quoted CSV, keep S3 usage, attribute each line to a dataset or
        reject it with a reason. Done when: tests cover the sample, each problem row and the
        reconciliation.
-3. [ ] Import Storage Lens: size and storage class per dataset. Done when: a test shows a
+3. [x] Import Storage Lens: size and storage class per dataset. Done when: a test shows a
        dataset's tiering flag changes when its Storage Lens row changes, and the full import
        reproduces the app's numbers.
 4. [ ] Import page: file previews, links, "Run import", reconciliation, by-team table, rejected

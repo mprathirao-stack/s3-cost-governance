@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { importCur, pathFromResourceId } from "./aws-import";
-import { orgSpend } from "./rules";
-import { sampleCur } from "./sample-exports";
+import { applyImport, importCur, importLens, pathFromResourceId } from "./aws-import";
+import { getDataset, orgSpend, orgSummary, tieringPlan } from "./rules";
+import { sampleCur, sampleLens } from "./sample-exports";
 import { portfolio as p } from "./seed";
 
 const HEADER = sampleCur(p).split("\r\n")[0]?.split(",") ?? [];
@@ -128,5 +128,88 @@ describe("importCur", () => {
 		expect(r.rejected).toHaveLength(3);
 		expect(r.excluded).toHaveLength(3);
 		expect(r.lines).toBe(Object.keys(r.attributed).length * 2 + 6);
+	});
+});
+
+describe("importLens", () => {
+	const lens = sampleLens(p);
+
+	it("sets each catalogued dataset's size (binary TB) and storage class", () => {
+		const r = importLens(p, lens);
+		expect(r.sizes.d1).toEqual({ sizeTb: 42.1, storageClass: "Standard" });
+		expect(r.sizes.u4).toEqual({ sizeTb: 4.6, storageClass: "Standard" });
+		expect(Object.keys(r.sizes)).toHaveLength(p.datasets.length + p.unowned.length);
+	});
+
+	it("skips the account roll-up, and rejects an uncatalogued prefix and an empty value", () => {
+		const r = importLens(p, lens);
+		expect(r.skipped.map((x) => x.reason)).toEqual(["Account total: a roll-up of the rows below"]);
+		expect(r.rejected.map((x) => x.reason)).toEqual([
+			"s3://halden-data/marketing/old-campaign-assets/ isn't in the catalog",
+			'The value "" isn\'t a number',
+		]);
+	});
+
+	it("takes the class holding the most bytes when a prefix spans classes", () => {
+		const extra = lens.replace(
+			/(\r\n)$/,
+			`\r\nV_1,org-storage-lens,2026-07-12,111122223333,us-east-1,GLACIER_IR,PREFIX,raw%2Fclickstream%2F,halden-data,StorageBytes,${50 * 1024 ** 4},\r\n`,
+		);
+		expect(importLens(p, extra).sizes.d1).toEqual({
+			sizeTb: 92.1,
+			storageClass: "Glacier Instant Retrieval",
+		});
+	});
+
+	it("rejects a storage class this app doesn't plan with", () => {
+		const odd = lens.replace(
+			"STANDARD,PREFIX,raw%2Fclickstream%2F,halden-data,StorageBytes",
+			"DEEP_ARCHIVE,PREFIX,raw%2Fclickstream%2F,halden-data,StorageBytes",
+		);
+		expect(importLens(p, odd).rejected[0]?.reason).toBe(
+			"Storage class DEEP_ARCHIVE isn't one this app plans with (STANDARD, STANDARD_IA, GLACIER_IR)",
+		);
+	});
+
+	it("refuses a file that isn't a Storage Lens export", () => {
+		expect(() => importLens(p, sampleCur(p))).toThrow("This doesn't look like a Storage Lens export");
+	});
+});
+
+describe("applyImport", () => {
+	it("rebuilds the app's numbers from the two mock files", () => {
+		const imported = applyImport(p, importCur(p, sampleCur(p)), importLens(p, sampleLens(p)));
+		const shape = (x: typeof p) =>
+			[...x.datasets, ...x.unowned].map((d) => [d.id, d.spend, d.sizeTb, d.storageClass]);
+		expect(shape(imported)).toEqual(shape(p));
+		expect(orgSummary(imported, imported.approvals)).toEqual(orgSummary(p, p.approvals));
+	});
+
+	it("changes a dataset's tiering flag when its Storage Lens row changes", () => {
+		const d = p.datasets.find(
+			(x) =>
+				!p.partitions[x.id] &&
+				x.storageClass === "Standard" &&
+				x.lastAccessedDays >= p.policy.glacierAfterDays,
+		);
+		if (!d) throw new Error("the seed needs an old Standard dataset with no partition ages");
+		const cur = importCur(p, sampleCur(p));
+		expect(
+			tieringPlan(applyImport(p, cur, importLens(p, sampleLens(p))), getDataset(p, d.id)),
+		).not.toBeNull();
+
+		const prefix = encodeURIComponent(d.s3Path.replace("s3://halden-data/", ""));
+		const moved = sampleLens(p).replaceAll(`STANDARD,PREFIX,${prefix},`, `GLACIER_IR,PREFIX,${prefix},`);
+		const after = applyImport(p, cur, importLens(p, moved));
+		expect(getDataset(after, d.id).storageClass).toBe("Glacier Instant Retrieval");
+		expect(tieringPlan(after, getDataset(after, d.id))).toBeNull();
+	});
+
+	it("charges nothing to a dataset the bill doesn't mention, and keeps its catalog size without a Storage Lens row", () => {
+		const empty = { lines: 0, totalCents: 0, attributed: {}, excluded: [], rejected: [] };
+		const noLens = { lines: 0, sizes: {}, skipped: [], rejected: [], otherMetrics: 0 };
+		const after = applyImport(p, empty, noLens);
+		expect(getDataset(after, "d1").spend).toBe(0);
+		expect(getDataset(after, "d1").sizeTb).toBe(42.1);
 	});
 });
