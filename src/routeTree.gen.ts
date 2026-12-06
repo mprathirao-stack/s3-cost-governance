@@ -20,6 +20,7 @@ import { Route as ApiTeamsRouteImport } from './routes/api.teams'
 import { Route as DatasetsDatasetIdRouteImport } from './routes/datasets.$datasetId'
 import { Route as PeopleEmployeeIdRouteImport } from './routes/people.$employeeId'
 import { Route as TeamsManagerIdRouteImport } from './routes/teams.$managerId'
+import { Route as ApiSampleFileRouteImport } from './routes/api.sample.$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const TeamsManagerIdRoute = TeamsManagerIdRouteImport.update({
   path: '/teams/$managerId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSampleFileRoute = ApiSampleFileRouteImport.update({
+  id: '/api/sample/$file',
+  path: '/api/sample/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/datasets/$datasetId': typeof DatasetsDatasetIdRoute
   '/people/$employeeId': typeof PeopleEmployeeIdRoute
   '/teams/$managerId': typeof TeamsManagerIdRoute
+  '/api/sample/$file': typeof ApiSampleFileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/datasets/$datasetId': typeof DatasetsDatasetIdRoute
   '/people/$employeeId': typeof PeopleEmployeeIdRoute
   '/teams/$managerId': typeof TeamsManagerIdRoute
+  '/api/sample/$file': typeof ApiSampleFileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/datasets/$datasetId': typeof DatasetsDatasetIdRoute
   '/people/$employeeId': typeof PeopleEmployeeIdRoute
   '/teams/$managerId': typeof TeamsManagerIdRoute
+  '/api/sample/$file': typeof ApiSampleFileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/datasets/$datasetId'
     | '/people/$employeeId'
     | '/teams/$managerId'
+    | '/api/sample/$file'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/datasets/$datasetId'
     | '/people/$employeeId'
     | '/teams/$managerId'
+    | '/api/sample/$file'
   id:
     | '__root__'
     | '/'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/datasets/$datasetId'
     | '/people/$employeeId'
     | '/teams/$managerId'
+    | '/api/sample/$file'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   DatasetsDatasetIdRoute: typeof DatasetsDatasetIdRoute
   PeopleEmployeeIdRoute: typeof PeopleEmployeeIdRoute
   TeamsManagerIdRoute: typeof TeamsManagerIdRoute
+  ApiSampleFileRoute: typeof ApiSampleFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsManagerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sample/$file': {
+      id: '/api/sample/$file'
+      path: '/api/sample/$file'
+      fullPath: '/api/sample/$file'
+      preLoaderRoute: typeof ApiSampleFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   DatasetsDatasetIdRoute: DatasetsDatasetIdRoute,
   PeopleEmployeeIdRoute: PeopleEmployeeIdRoute,
   TeamsManagerIdRoute: TeamsManagerIdRoute,
+  ApiSampleFileRoute: ApiSampleFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
