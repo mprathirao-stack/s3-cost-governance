@@ -151,3 +151,10 @@ of the app. A test fails if the files on disk drift from the seed. Column names 
 against AWS's docs; the S3 usage-type strings and Storage Lens storage-class spellings weren't
 spelled out there, so the mock uses S3's API names. Trade-off: it proves the logic, not that a
 real export parses first time; importing your own file is the next step.
+
+**D25. The iceberg becomes a mascot, one of a family.** The four pinned demos now share a style of
+logo: a small friendly character each, made on the same local image model and kept as generated.
+Here the flat iceberg tile became a little iceberg on a wave, still the idea in D20 (cold data below
+the waterline), so the palette and the header stay as they are. On the navy header it sits on a white
+tile, because its outline is navy too. Trade-off: the mark no longer matches the header's colours
+exactly; it matches its siblings instead.
