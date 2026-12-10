@@ -7,4 +7,4 @@ export const SOURCE_URL = "https://github.com/mprathirao-stack/s3-cost-governanc
 export const SITE_DESCRIPTION =
 	"Attributes S3 storage spend to owners and teams, flags over-budget teams and overdue reviews, and routes cleanups through approval. A proof of concept: every company, person, dataset and dollar in it is synthetic.";
 export const SITE_IMAGE_ALT =
-	"S3 Cost Governance: the org overview with spend, budgets, overdue reviews and cleanup savings";
+	"S3 Cost Governance: an iceberg mascot, and the line Assigns S3 storage spend to the teams that own it";
