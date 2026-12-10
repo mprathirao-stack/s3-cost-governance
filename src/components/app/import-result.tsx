@@ -117,7 +117,7 @@ export function ImportResult({ p, result }: { p: Portfolio; result: ImportRun })
 
 			<Panel
 				title="Rejected lines"
-				description="Fix these at the source (tag the prefix, catalog it, re-export), then import again."
+				description="Fix these at the source (add the prefix to the catalog, or correct the export), then import again."
 				action={
 					<Button
 						variant="outline"

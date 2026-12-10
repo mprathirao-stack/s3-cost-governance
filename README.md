@@ -5,9 +5,9 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 A proof of concept, on synthetic data, that shows who owns every dollar of S3 storage spend, why it changed since last month, which teams are
-over budget, and what to clean up next, from moving cold data to a cheaper storage class to
-deleting it, with an approval chain and audit trail before anything changes. Built for platform, FinOps and finance
-teams who run monthly storage reviews with engineering managers.
+over budget and what to clean up next. Every cleanup, from moving cold data to a cheaper storage
+class to deleting it, goes through an approval chain with an audit trail. Built for platform, FinOps
+(cloud cost management) and finance teams who run monthly storage reviews with engineering managers.
 
 ![The overview on synthetic data: $730,056 a month in S3 spend, $120,056 over the combined team budgets with $32,000 of it unowned, a short guide with three things to try, 3 of 6 teams over budget, 6 reviews overdue, $15,350 a month in cleanup savings awaiting a decision](docs/img/overview.png)
 
@@ -17,7 +17,7 @@ connected to AWS or any real account.
 
 ## Why I built this
 
-Storage is the cloud bill nobody owns. Buckets outlive the projects that made them, retention is
+Storage spend often has no clear owner. Buckets outlive the projects that made them, retention is
 set once and never revisited, and when finance asks why spend keeps rising, nobody can
 say which team, which dataset, or what would bring it down.
 
@@ -28,29 +28,29 @@ workflow from scratch with synthetic data:
 1. **Attribute** every dataset to an owner, every owner to a manager, every manager to a budget.
 2. **Flag** what needs attention: over budget, over forecast, new and expensive, data nobody reads.
 3. **Act** through a request that the manager approves (and the senior manager, for deletions and
-   big changes), so savings are proposed by the people who know the data and signed off by the
-   people who own the budget, with every signature on record.
+   big savings). The people who know the data propose the savings, the people who own the budget
+   sign them off, and every signature is kept on record.
 4. **Escalate** reviews that are overdue, up the reporting chain, until someone looks.
 
 It speaks to **technical program and product roles in cloud cost management (FinOps), data
 platforms and infrastructure governance**: ownership and attribution, budgets and variance,
-storage-class optimization, spend anomalies, policy as code, and approval workflows with an audit
-trail.
+storage-class optimization, spend anomalies, editable policy rules, and approval workflows with
+an audit trail.
 
 ## What I decided
 
 | Decision                                                                                                                                   | Why                                                                                                                                                                                                                                         | Trade-off                                                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | **Every total rolls up from datasets**                                                                                                     | The prototype had manager totals typed in by hand, and they didn't match the datasets. One source of truth means the numbers always reconcile.                                                                                              | Rolling up on every view costs a little compute; trivial at this size, and a real version would cache it.     |
-| **One suggested action per dataset**, in a fixed priority order                                                                            | A list of ten warnings gets ignored. One clear next step ("Tighten retention from 365d to 180d") gets done.                                                                                                                                 | Lower-priority issues hide until the top one is fixed.                                                        |
-| **Policy is data, edited on a page of sentences** (30-day review, $20k "high spend", spike lines, storage-class days, approval thresholds) | Thresholds are business decisions, not code details. Each line shows its live effect ("6 people overdue now").                                                                                                                              | In the demo anyone can edit them; a real version limits that to a finance or platform owner.                  |
+| **One suggested action per dataset**, in a fixed priority order                                                                            | People skip a list of ten warnings. They act on one clear next step ("Tighten retention from 365d to 180d").                                                                                                                                | Lower-priority issues hide until the top one is fixed.                                                        |
+| **Policy is data, edited on a page of sentences** (30-day review, $20k "high spend", spike lines, storage-class days, approval thresholds) | Thresholds are business decisions, so finance should be able to read and change them. Each line shows its live effect ("6 people overdue now").                                                                                             | In the demo anyone can edit them; a real version limits that to a finance or platform owner.                  |
 | **Cleanup goes through approval, never straight to delete**                                                                                | Deleting data can't be undone. The owner knows the data; the manager owns the budget. Both should agree.                                                                                                                                    | Slower than automatic lifecycle rules, on purpose.                                                            |
-| **Savings are labelled estimates** (storage scales with the days kept)                                                                     | Real savings depend on storage class, request and transfer costs. An honest estimate beats a precise-looking wrong number.                                                                                                                  | It overstates savings for data that's read often.                                                             |
-| **Move cold data before deleting it** (Infrequent Access after 90 days unread, Glacier after 180)                                          | Moving can be undone; deleting can't. It's the safest saving there is, so it's suggested first.                                                                                                                                             | Savings use S3 list prices and leave out retrieval fees, so they run high for data still read now and then.   |
-| **Unowned storage counts in the total**                                                                                                    | Spend nobody claims is still on the bill. Leaving it out made v1.0's total look better than the truth.                                                                                                                                      | The headline went up by $32,000 a month. That's the point.                                                    |
-| **Deletions and big savings need two signatures**, and a rejection needs a reason                                                          | The approval rules are written as policy, and every signature is kept with its date and comment, like a real control.                                                                                                                       | Slower for big changes, on purpose. In the demo, whoever clicks signs as whoever's turn it is.                |
+| **Savings are labelled estimates** (storage scales with the days kept)                                                                     | Real savings depend on storage class, request and transfer costs. So the app labels the number an estimate instead of showing false precision.                                                                                              | It overstates savings for data that's read often.                                                             |
+| **Move cold data before deleting it** (Infrequent Access after 90 days unread, Glacier after 180)                                          | Moving can be undone; deleting can't. It's the lowest-risk saving, so the app suggests it first.                                                                                                                                            | Savings use S3 list prices and leave out retrieval fees, so they run high for data still read now and then.   |
+| **Unowned storage counts in the total**                                                                                                    | Spend nobody claims is still on the bill. Leaving it out made v1.0's total look better than the truth.                                                                                                                                      | The headline total went up by $32,000 a month compared with v1.0.                                             |
+| **Deletions and savings of $5,000 a month or more need two signatures**, and a rejection needs a reason                                    | The approval rules are written as policy, and every signature is kept with its date and comment, like a real control.                                                                                                                       | Slower for big changes, on purpose. In the demo, whoever clicks signs as whoever's turn it is.                |
 | **Owners come from the catalog, not the bill's tags**                                                                                      | The bill says which prefix was charged; tags drift and go missing. Each line goes to the catalogued dataset whose path holds it, and nothing is dropped silently: every line is charged, left out (tax, credits) or rejected with a reason. | A prefix nobody catalogued can't be charged to anyone until it's added; the rejected-lines report says which. |
-| **Over-allocation is a check of its own**                                                                                                  | Two managers handed out more budget to their people than finance gave them. That's a planning problem worth flagging, not a bug to hide.                                                                                                    | One more status to explain.                                                                                   |
+| **Over-allocation is a check of its own**                                                                                                  | Two managers handed out more budget to their people than finance gave them. The app flags it as a planning problem instead of hiding it.                                                                                                    | One more status to explain.                                                                                   |
 
 Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
 
@@ -58,8 +58,7 @@ Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
 
 - **Nine screens**: org overview, a manager's team, a person's datasets, dataset detail, budgets,
   the approvals queue with a review panel, unowned storage, the policy, and an import from AWS's
-  own exports, over 6 teams,
-  16 people, 34 datasets and 4 unowned prefixes.
+  own exports. The demo company has 6 teams, 16 people, 34 datasets and 4 unowned prefixes.
 - **Explains the bill:** $730,056 a month, up $75,056 from last month: $42,100 from two new
   datasets, $34,213 of growth, $5,157 of reductions (two approved cleanups among them) and $3,900
   from unowned storage. The walk adds up to the dollar, and the data won't load if it doesn't.
@@ -67,20 +66,21 @@ Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
   4 spend spikes, $32,000 a month (4%) with no owner, and an estimated $110,851 a month from moving
   cold data in 10 datasets to cheaper storage classes, without deleting anything.
 - **Governs the change:** 5 cleanup requests waiting, 4 of them needing a second signature under
-  the policy; rejecting needs a reason; each decision is kept with date, role and comment and
-  exported in the CSV.
+  the policy. Rejecting needs a reason. Each decision is kept with its date, role and comment, and
+  goes out in the CSV export.
 - **Loads a month from AWS's own exports:** a mock Cost and Usage Report (S3 split cost
   allocation, 82 lines) and a mock Storage Lens export (79 rows), in AWS's column format, that
   visitors can open and download. The import rebuilds every team's spend to the dollar, and the
-  bill reconciles to the cent: $730,056.00 charged + $1,523.06 left out (tax, a credit, an EC2 line)
-  - $1,662.37 rejected = $733,241.43. Five deliberately broken lines are listed with a reason each
-    and download as a CSV.
+  bill reconciles to the cent: $730,056.00 charged, plus $1,523.06 left out (tax, a credit, an EC2
+  line), plus $1,662.37 rejected, equals $733,241.43. Five deliberately broken lines are listed with
+  a reason each and download as a CSV.
 - **Interactive:** claim unowned storage, request a storage class change, approve or reject with a
   comment, propose a retention change, edit budgets and every policy line; every number and
   status updates at once. Changes stay in your browser tab, and "Reset the demo" puts everything back.
-- **Quality:** 146 unit tests on the rules, data model, CSV import and export, the AWS import, team marks and form errors, 54 browser tests (Playwright)
-  that click through the workflows and check accessibility with axe in light and dark mode. Lint,
-  strict types and a production build run on every push.
+- **Quality:** 146 unit tests on the rules, data model, CSV import and export, the AWS import, team
+  marks and form errors, and 54 browser tests (Playwright) that click through the workflows and
+  check accessibility with axe in light and dark mode. Lint, strict types, both test suites and a
+  production build run in CI on every push.
 
 All numbers come from made-up data. They show the rules work, not how a real company's bill looks.
 
@@ -205,9 +205,11 @@ stateDiagram-v2
     Rejected --> [*]
 ```
 
-Nothing changes without a decision, a dataset can have only one request of each kind waiting at a
-time, a rejection needs a reason, and a request that's already been decided can't be decided again
-(each rule is tested).
+Nothing changes until a request is approved. Each of these rules has a unit test:
+
+- A dataset can have only one request of each kind waiting at a time.
+- A rejection needs a reason.
+- A request that's already been decided can't be decided again.
 
 ## What's next
 

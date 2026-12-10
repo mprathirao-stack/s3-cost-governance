@@ -35,7 +35,7 @@ export function DemoTour() {
 				<X aria-hidden="true" />
 			</Button>
 			<h2 id="tour-title" className="pr-10 font-semibold text-[15px]">
-				New here? Three things to try
+				Three things to try
 			</h2>
 			<p className="mt-1 max-w-3xl text-muted-foreground text-sm">
 				A proof of concept on synthetic data: a storage cost review for a made-up company, where every dollar
