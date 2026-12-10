@@ -47,7 +47,7 @@ function PolicyPage() {
 			<PageHeader
 				eyebrow="Policy"
 				title="The rules behind every flag"
-				lead="These are business decisions, so they're written as sentences, not buried in code. Change a number and every page updates at once."
+				lead="These are business decisions, so each one is written as a sentence you can edit. Change a number and every page updates at once."
 				aside={
 					<Button
 						variant="outline"
@@ -110,7 +110,7 @@ function PolicyPage() {
 							unit="usd"
 							after="is a spike."
 							onChange={(v) => setPolicy({ spikeMinUsd: v })}
-							effect="Keeps small datasets from crying wolf"
+							effect="Small datasets aren't flagged for small changes"
 						/>
 						<PolicyRule
 							label="Over forecast by (percent)"

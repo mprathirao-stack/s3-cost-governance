@@ -142,7 +142,7 @@ test("a manager's link opens only their team's requests, and the queue downloads
 
 test("a first-time visitor gets a guide that can be closed", async ({ page }) => {
 	await open(page, "/");
-	const guide = page.getByRole("region", { name: "New here? Three things to try" });
+	const guide = page.getByRole("region", { name: "Three things to try" });
 	await expect(guide).toBeVisible();
 	await guide.getByRole("link", { name: "Platform Ops" }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("Adam Kowalski");

@@ -15,7 +15,7 @@ spike, then over forecast, then a forecast that may be stale, then a cheaper sto
 tighten retention, then "forecast on track", else nothing: problems before opportunities, and
 opportunities before good news. Since v1.1 each suggestion also says why ("Recommended because 30
 TB hasn't been read in 90+ days"), so nobody has to trust a label. People act on
-one clear next step; a list of warnings gets ignored. Trade-off: lower-priority issues stay hidden
+one clear next step and tend to skip a long list of warnings. Trade-off: lower-priority issues stay hidden
 until the top one is dealt with.
 
 **D4. Policy values live with the data, and anyone can edit them** (`policy` in the portfolio,
@@ -25,7 +25,7 @@ lines and approval thresholds. They are business decisions, so the page writes e
 sentence and shows its live effect ("6 people overdue now"). Trade-off: in the demo anyone can
 change them; a real version would limit that to a finance or platform owner.
 
-**D5. Cleanup is a request, not a delete.** The owner proposes a shorter retention; the manager
+**D5. Cleanup is a request that the manager decides.** The owner proposes a shorter retention; the manager
 approves or rejects it. The rules refuse a change that isn't shorter, a fractional number of days,
 and a second pending request for the same dataset. Trade-off: slower than automatic lifecycle
 rules, on purpose, because deleted data can't come back.
@@ -43,12 +43,12 @@ a server function, so the first view arrives rendered. Approvals, budget edits a
 in the tab and recomputed through the same rules, so the demo is interactive without a database.
 Trade-off: refreshing resets the demo; a database is on the roadmap.
 
-**D9. Accessibility is tested, not assumed.** Every status has an icon and a word, never colour
+**D9. Accessibility is tested in the browser.** Every status has an icon and a word, never colour
 alone; every input has a label. Browser tests run axe on every page in light and dark mode, which
 caught low-contrast badges and unlabelled links during the build. Trade-off: badge colours are
 more muted than a designer might first pick.
 
-**D10. Every address answers honestly.** An unknown dataset, team or person id returns HTTP 404,
+**D10. Unknown addresses return a real 404.** An unknown dataset, team or person id returns HTTP 404,
 not a page that says "not found" with a 200. Each detail page's loader looks the id up and throws
 `notFound()`, and the same lookup names the browser tab. Trade-off: the id is checked twice (in
 the loader and the page), which is cheap at this size.
@@ -74,16 +74,16 @@ then; the page says so.
 **D14. Unowned storage counts.** Prefixes nobody has claimed are on the bill, so they're in the
 org total, but they belong to no team, so no team budget hides them. The overview shows the share
 of spend with an owner, and the Unowned page lists each prefix with the clue to its owner and a
-Claim button. Trade-off: the headline number went up by $32,000 compared with v1.0, which is the
-point: v1.0 quietly left it out.
+Claim button. Trade-off: the headline number went up by $32,000 a month compared with v1.0, because v1.0
+left unowned storage out.
 
-**D15. "Why did spend change?" has to add up.** Every dataset carries last month's spend, and the
+**D15. The "why spend changed" walk has to add up.** Every dataset carries last month's spend, and the
 data won't load unless those add up to last month's bill to the dollar. The overview then walks
 from last month to this month in four steps (new datasets, growth, reductions, unowned) and names
 the biggest movers with a reason, such as an approved cleanup. Trade-off: one month of history per
 dataset; a real version would keep a longer series.
 
-**D16. Spikes use a share and a dollar floor, not statistics.** A spike is growth of 25% or more
+**D16. Spikes use a growth share and a dollar floor.** A spike is growth of 25% or more
 _and_ at least $2,000 in a month, both policy values. With one month of history, a standard
 deviation would be made up; two plain lines are honest and easy to explain. Trade-off: it misses
 slow drifts, which the forecast checks catch instead.
@@ -99,7 +99,7 @@ person clicking signs as whoever's turn it is; real roles are on the roadmap (M4
 environment, dataset type or storage class, with the change since last month. Trade-off: no
 per-group history line, because there's only one month to compare with.
 
-**D19. Look like a working tool, not a template.** The first version used the house landing-page
+**D19. The interface looks like a working tool.** The first version used the house landing-page
 style: rounded, shadowed cards for everything, uppercase labels over every heading, pill buttons,
 a default green, the system font and placeholder names like "Jane Doe". It read as generated. Now:
 IBM Plex Sans and Plex Mono (open licence, figures that line up in tables), flat panels with thin
@@ -110,7 +110,7 @@ project key in an issue tracker. The app has its own logo; AWS's unaltered S3 ic
 beside the words "Amazon S3", to name the data source. Trade-off: it departs from the house style
 other projects share.
 
-**D20. One mark sets the palette.** The app's logo is an iceberg generated on a local image model:
+**D20. The logo sets the palette.** The app's logo is an iceberg generated on a local image model:
 most stored data is cold, below the waterline, and Glacier is one of the storage classes. Its
 colours run the interface. The navy sky is the header, the cyan waterline marks the active tab, and
 ocean blue is the accent. The three water bands are the storage classes, warm to cold (Standard,

@@ -329,7 +329,7 @@ export const datasetInsight = (p: Portfolio, d: Dataset): Insight => {
 		return {
 			tone: "critical",
 			label: "New + high spend",
-			detail: `${age}d old with no spend history yet. Tighten retention (e.g. ${d.suggestedRetentionDays}d) and submit an initial forecast now.`,
+			detail: `${age}d old with no spend history yet. Tighten retention (for example to ${d.suggestedRetentionDays}d) and submit an initial forecast now.`,
 			because: `It's under ${p.policy.newDatasetMaxAgeDays} days old and already spends ${usd(d.spend)}/mo, over the ${usd(p.policy.highSpendUsd)} high-spend line.`,
 		};
 	}

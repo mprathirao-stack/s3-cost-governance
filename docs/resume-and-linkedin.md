@@ -10,8 +10,8 @@ real company's bill.
 > Built an open-source S3 cost governance app (TypeScript, React, Cloudflare) that attributes
 > storage spend to owners and teams, explains month-over-month change, finds storage-class and
 > retention savings, and routes cleanups through a policy-driven approval chain with an audit
-> trail, and imports AWS Cost and Usage Report and Storage Lens exports that reconcile to the
-> cent; 146 unit tests and 54 browser tests in CI.
+> trail. It imports AWS Cost and Usage Report and Storage Lens exports and reconciles them to the
+> cent; 146 unit tests and 54 browser tests run in CI.
 
 **Longer (projects section):**
 
@@ -33,10 +33,10 @@ real company's bill.
 
 ## LinkedIn "Featured" blurb
 
-> **S3 Cost Governance: who owns the storage bill, and what to clean up next**
-> Storage spend grows quietly because nobody owns it. I built an app that attributes every dollar
+> **S3 Cost Governance**
+> Storage spend often grows because no one person owns it. I built an app that attributes every dollar
 > of S3 spend to an owner and a team, explains why the bill changed, shows who is over budget, and
 > suggests one clear action per dataset with the reason, starting with moving cold data to cheaper
 > storage. Cleanups go through an approval chain with an audit trail before anything changes, and
-> the policy behind every flag is editable. Synthetic data; TypeScript, React and Cloudflare, with
-> automated tests for every rule.
+> the policy behind every flag is editable. It runs on synthetic data and is built with TypeScript, React and
+> Cloudflare, with unit tests for the rules and browser tests for the workflows.
