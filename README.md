@@ -32,7 +32,6 @@ workflow from scratch with synthetic data:
    sign them off, and every signature is kept on record.
 4. **Escalate** reviews that are overdue, up the reporting chain, until someone looks.
 
-
 ## What I decided
 
 | Decision                                                                                                                                   | Why                                                                                                                                                                                                                                         | Trade-off                                                                                                     |
