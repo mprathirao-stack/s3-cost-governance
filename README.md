@@ -32,10 +32,6 @@ workflow from scratch with synthetic data:
    sign them off, and every signature is kept on record.
 4. **Escalate** reviews that are overdue, up the reporting chain, until someone looks.
 
-It speaks to **technical program and product roles in cloud cost management (FinOps), data
-platforms and infrastructure governance**: ownership and attribution, budgets and variance,
-storage-class optimization, spend anomalies, editable policy rules, and approval workflows with
-an audit trail.
 
 ## What I decided
 
@@ -221,7 +217,6 @@ column names), save decisions in a database with sign-in by role, and reminder e
 - [`docs/one-pager.md`](docs/one-pager.md): the problem, users, success metrics and scope
 - [`docs/decisions.md`](docs/decisions.md): the decision log
 - [`docs/roadmap.md`](docs/roadmap.md): milestones
-- [`docs/resume-and-linkedin.md`](docs/resume-and-linkedin.md): résumé bullet and LinkedIn blurb
 
 ## Credits
 
